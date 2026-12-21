@@ -38,8 +38,9 @@ axios.interceptors.request.use((config) => {
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
-    const requestUrl = error?.config?.url || '';
-    if (error?.response?.status === 401 && !requestUrl.includes('/admin/login')) {
+    const requestUrl = new URL(error?.config?.url || '', window.location.origin);
+    const apiOrigin = new URL(Url).origin;
+    if (error?.response?.status === 401 && requestUrl.origin === apiOrigin && !requestUrl.pathname.includes('/admin/login')) {
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
       if (window.location.pathname !== '/login') {
