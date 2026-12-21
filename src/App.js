@@ -14,12 +14,10 @@ import "./App.css"
 import {categorydata} from './redux/slice/category'
 import {subcategorydata} from './redux/slice/subcategory'
 import {productdata} from './redux/slice/product'
-import {userdata} from './redux/slice/user'
 import { blogdata } from './redux/slice/blog';
 import { characterdata } from './redux/slice/character';
 import { subcharacterdata } from './redux/slice/subcharacter';
 import { bannerdata } from './redux/slice/banner';
-import { orderdata } from './redux/slice/order';
 import { Url } from './url/url';
 
 // Attach the current admin session to API requests from the existing axios calls.
@@ -61,11 +59,9 @@ export default function App() {
     dispatch(characterdata())
     dispatch(subcharacterdata())
     dispatch(productdata())
-    dispatch(userdata())
     dispatch(blogdata())
     dispatch(bannerdata())
-    dispatch(orderdata())
-  }, [])
+  }, [dispatch])
   return (
     <>
      <HelmetProvider>
