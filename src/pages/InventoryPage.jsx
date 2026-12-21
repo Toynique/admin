@@ -34,13 +34,13 @@ export default function InventoryPage() {
   const selected = products.find((p) => String(p._id) === String(selectedId));
   useEffect(() => {
     setSelectedDetail(null);
+    let active = true;
     if (selectedId) {
-      let active = true;
       axios.get(`${Url}/product/inventory/${selectedId}`)
         .then((response) => { if (active) setSelectedDetail(response.data); })
         .catch(() => { if (active) setSelectedDetail(null); });
-      return () => { active = false; };
     }
+    return () => { active = false; };
   }, [selectedId, products]);
   const stats = useMemo(() => ({
     total: products.length,
