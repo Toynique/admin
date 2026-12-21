@@ -20,11 +20,14 @@ import { characterdata } from './redux/slice/character';
 import { subcharacterdata } from './redux/slice/subcharacter';
 import { bannerdata } from './redux/slice/banner';
 import { orderdata } from './redux/slice/order';
+import { Url } from './url/url';
 
 // Attach the current admin session to API requests from the existing axios calls.
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
+  const requestUrl = new URL(config.url || '', window.location.origin);
+  const apiOrigin = new URL(Url).origin;
+  if (token && requestUrl.origin === apiOrigin) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
