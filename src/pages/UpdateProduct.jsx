@@ -438,7 +438,7 @@ const UpdateProduct = () => {
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Total Product</p>
-                                        <input type="number" value={formValue.totalProduct} name="totalProduct" onChange={e => formHandle(e)} className="form-control" required />
+                                        <input type="number" value={formValue.totalProduct} name="totalProduct" className="form-control" readOnly /><small className="text-muted">Use Inventory Adjustments to change stock.</small>
                                     </div>
                                 </div>
                                 <div className="col-lg-6 col-12 mb-2">
