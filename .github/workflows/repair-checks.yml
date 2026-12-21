@@ -2,9 +2,12 @@ name: Admin repair checks
 
 on:
   push:
-    branches: [security-repair]
+    branches: [security-repair, node26-admin-fix]
   pull_request:
     branches: [security-repair]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -13,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
       - run: npm ci --legacy-peer-deps
       - name: Build admin app (legacy lint warnings reported separately)
