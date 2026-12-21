@@ -75,6 +75,10 @@ export default function ResetPassword() {
             setErrMsg('New password is required')
             return true
         }
+        if(formValue.password.length < 12){
+            setErrMsg('Please use a password with at least 12 characters.')
+            return true
+        }
         if(!formValue.cpassword){
             setErrMsg('Confirm password is required')
             return true
@@ -95,10 +99,7 @@ export default function ResetPassword() {
               navigate('/login')
         } catch (error) {
             console.log(error);
-            if(error.response.status === 401) {
-                console.log("error 401",error);
-                setErrMsg(error.response.data.message) 
-            }
+            setErrMsg(error?.response?.data?.message || 'Unable to reset the password. Please try again.')
         }
         
     return true
