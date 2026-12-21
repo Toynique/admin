@@ -33,7 +33,8 @@ export default function InventoryPage() {
 
   const selected = products.find((p) => String(p._id) === String(selectedId));
   useEffect(() => {
-    if (!selectedId) { setSelectedDetail(null); return; }
+    setSelectedDetail(null);
+    if (!selectedId) return;
     let active = true;
     axios.get(`${Url}/product/inventory/${selectedId}`)
       .then((response) => { if (active) setSelectedDetail(response.data); })
