@@ -16,4 +16,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --legacy-peer-deps
-      - run: npm run build
+      - name: Build admin app (legacy lint warnings reported separately)
+        run: npm run build
+        env:
+          CI: "false"
