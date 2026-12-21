@@ -18,7 +18,6 @@ export default function LoginForm() {
   const [infoMsg, setInfoMsg] = useState("")
   const [errorMsg, setErrorMsg] = useState("")
   const [resetPasswordTimer, setResetPasswordTimer] = useState(0)
-  const forgetTimerId = useRef(null);
   const [resetPasswordLoading, setResetPasswordLoading] = useState(false)
   const [loading, setLoading] = useState(false)
 
