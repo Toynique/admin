@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 // @mui
 import { Link, Stack, IconButton, InputAdornment, TextField, Checkbox, Button } from '@mui/material';
@@ -73,27 +73,19 @@ export default function LoginForm() {
     }
      
   };
-  const startForgetTimer = () => { 
-    forgetTimerId.current = setInterval(() => {
-      setResetPasswordTimer((prevTimer) => {
-        if (prevTimer - 1 < 1) { 
-          setResetPasswordLoading(false)
-          clearInterval(forgetTimerId.current);  
-          return 0;  
-        } 
-        return prevTimer - 1;  
-      });
-    }, 1000);
-  };   
   useEffect(() => {
-    if (resetPasswordTimer === resetTime) {
-      startForgetTimer()
-    }
-    return () => {
-      if (forgetTimerId.current) clearInterval(forgetTimerId.current)
-    }
-  }, [resetPasswordTimer]);
-
+    if (resetPasswordTimer <= 0) return undefined
+    const timerId = setInterval(() => {
+      setResetPasswordTimer((previousTimer) => {
+        if (previousTimer <= 1) {
+          setResetPasswordLoading(false)
+          return 0
+        }
+        return previousTimer - 1
+      })
+    }, 1000)
+    return () => clearInterval(timerId)
+  }, [resetPasswordTimer > 0])
 
   const forgetPassword = async (e) => {
     e.preventDefault()
@@ -122,7 +114,7 @@ export default function LoginForm() {
     if (auth) {
       navigate('/dashboard', { replace: true });
     }
-  }, [auth])
+  }, [auth, navigate])
   return (
     <>
       {!auth ?
