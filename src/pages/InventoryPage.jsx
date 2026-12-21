@@ -15,6 +15,7 @@ export default function InventoryPage() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedDetail, setSelectedDetail] = useState(null);
 
   const loadProducts = async () => {
     setLoading(true);
@@ -31,6 +32,14 @@ export default function InventoryPage() {
   useEffect(() => { loadProducts(); }, []);
 
   const selected = products.find((p) => String(p._id) === String(selectedId));
+  useEffect(() => {
+    if (!selectedId) { setSelectedDetail(null); return; }
+    let active = true;
+    axios.get(`${Url}/product/inventory/${selectedId}`)
+      .then((response) => { if (active) setSelectedDetail(response.data); })
+      .catch(() => { if (active) setSelectedDetail(null); });
+    return () => { active = false; };
+  }, [selectedId, products]);
   const stats = useMemo(() => ({
     total: products.length,
     verified: products.filter((p) => Number.isSafeInteger(p.remainingProduct)).length,
@@ -109,7 +118,7 @@ export default function InventoryPage() {
       <Card><CardContent>
         <Typography variant="h6">Inventory history</Typography>
         <Typography variant="body2" color="text.secondary" mb={2}>Select a product above to inspect its recorded adjustments.</Typography>
-        {!selected ? <Alert severity="info">Select a product to view its history.</Alert> : !(selected.inventoryHistory || []).length ? <Alert severity="info">No adjustments recorded for this product.</Alert> : selected.inventoryHistory.slice().reverse().map((entry) => <Box key={entry._id || entry.createdAt} py={1.5}>
+        {!selected ? <Alert severity="info">Select a product to view its history.</Alert> : !(selectedDetail?.inventoryHistory || []).length ? <Alert severity="info">No adjustments recorded for this product.</Alert> : (selectedDetail?.inventoryHistory || []).slice().reverse().map((entry) => <Box key={entry._id || entry.createdAt} py={1.5}>
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}><Box><Typography fontWeight={600}>{entry.action === 'opening_balance' ? 'Opening balance' : 'Stock received'} · {entry.quantity} units</Typography><Typography variant="body2" color="text.secondary">{entry.reason}</Typography><Typography variant="caption" color="text.secondary">Admin: {entry.adminId} · {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : 'Date unavailable'}</Typography></Box><Typography variant="body2">Available: {entry.previousAvailable ?? 'Unverified'} → {entry.newAvailable}</Typography></Stack><Divider sx={{ mt: 1.5 }} />
         </Box>)}
       </CardContent></Card>
