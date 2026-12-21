@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { userdata } from '../../redux/slice/user';
+import { orderdata } from '../../redux/slice/order';
 // @mui
 import { styled } from '@mui/material/styles'; 
 //
@@ -34,17 +37,21 @@ const Main = styled('div')(({ theme }) => ({
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
 
 
 
   
   const auth = localStorage.getItem("token")
-  useEffect(()=>{
-    if(!auth){
+  useEffect(() => {
+    if (!auth) {
       navigate('/login', { replace: true });
+      return;
     }
-  })
+    dispatch(userdata());
+    dispatch(orderdata());
+  }, [auth, dispatch, navigate]);
   return (
     <>
     {auth? 
