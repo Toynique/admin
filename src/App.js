@@ -1,6 +1,7 @@
 import { BrowserRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { useEffect } from 'react';
+import axios from 'axios';
 import {useDispatch} from 'react-redux'
 // routes
 import Router from './routes';
@@ -20,21 +21,47 @@ import { subcharacterdata } from './redux/slice/subcharacter';
 import { bannerdata } from './redux/slice/banner';
 import { orderdata } from './redux/slice/order';
 
+// Attach the current admin session to API requests from the existing axios calls.
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Expired/invalid admin sessions should not leave the dashboard appearing logged in.
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = error?.config?.url || '';
+    if (error?.response?.status === 401 && !requestUrl.includes('/admin/login')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('admin');
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login');
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 // ----------------------------------------------------------------------
 
 export default function App() {
   const dispatch = useDispatch()
   useEffect(()=>{
-    dispatch(categorydata()) 
-    dispatch(subcategorydata()) 
-    dispatch(characterdata()) 
-    dispatch(subcharacterdata()) 
-    dispatch(productdata()) 
-    dispatch(userdata()) 
-    dispatch(blogdata()) 
-    dispatch(bannerdata()) 
-    dispatch(orderdata()) 
-  }, []) 
+    dispatch(categorydata())
+    dispatch(subcategorydata())
+    dispatch(characterdata())
+    dispatch(subcharacterdata())
+    dispatch(productdata())
+    dispatch(userdata())
+    dispatch(blogdata())
+    dispatch(bannerdata())
+    dispatch(orderdata())
+  }, [])
   return (
     <>
      <HelmetProvider>
