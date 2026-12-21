@@ -63,11 +63,8 @@ export default function LoginForm() {
           navigate("/dashboard")
         })
       } catch (error) {
-        console.log(error);
         setLoading(false)
-        if(error.response.status === 401) {
-          setErrorMsg(error.response.data.message)
-        }
+        setErrorMsg(error?.response?.data?.message || 'Unable to sign in right now. Please check your connection and try again.')
       }
     }
     else {
@@ -88,10 +85,13 @@ export default function LoginForm() {
       });
     }, 1000);
   };   
-  useEffect(() => { 
+  useEffect(() => {
     if (resetPasswordTimer === resetTime) {
       startForgetTimer()
-    }  
+    }
+    return () => {
+      if (forgetTimerId.current) clearInterval(forgetTimerId.current)
+    }
   }, [resetPasswordTimer]);
 
 
@@ -111,10 +111,7 @@ export default function LoginForm() {
       })
       setInfoMsg('A password reset link has been sent to your email. Please check your inbox to proceed.') 
     } catch (error) {
-      console.log(error);
-      if(error.response.status === 401) {
-        setInfoMsg(error.response.data.message)
-      }
+      setInfoMsg(error?.response?.data?.message || 'Unable to send the reset email right now. Please try again later.')
       setResetPasswordLoading(false)
     }
   }
