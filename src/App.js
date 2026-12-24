@@ -20,25 +20,19 @@ import { subcharacterdata } from './redux/slice/subcharacter';
 import { bannerdata } from './redux/slice/banner';
 import { Url } from './url/url';
 
-// Attach the current admin session to API requests from the existing axios calls.
-axios.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  const requestUrl = new URL(config.url || '', window.location.origin);
-  const apiOrigin = new URL(Url).origin;
-  if (token && requestUrl.origin === apiOrigin) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
 // Expired/invalid admin sessions should not leave the dashboard appearing logged in.
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
-    const requestUrl = new URL(error?.config?.url || '', window.location.origin);
-    const apiOrigin = new URL(Url).origin;
-    if (error?.response?.status === 401 && requestUrl.origin === apiOrigin && !requestUrl.pathname.includes('/admin/login')) {
+    let isApiRequest = false;
+    try {
+      const requestUrl = new URL(error?.config?.url || '', error?.config?.baseURL || window.location.origin);
+      const apiOrigin = new URL(Url).origin;
+      isApiRequest = requestUrl.origin === apiOrigin;
+    } catch (parseError) {
+      // Ignore malformed request URLs; preserve the original request error.
+    }
+    if (error?.response?.status === 401 && isApiRequest && !String(error?.config?.url || '').includes('/admin/login')) {
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
       if (window.location.pathname !== '/login') {
