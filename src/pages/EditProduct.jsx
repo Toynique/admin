@@ -56,7 +56,12 @@ const EditProduct = () => {
      const [formValue, setFormValue] = useState({})
 
 
-     const formHandle = (e) => {,        const { name, value } = e.target;,        setFormValue((current) => ({ ...current, [name]: value }));,     };,    const uploadProductImage = async (file) => {
+     const formHandle = (e) => {
+        const { name, value } = e.target;
+        setFormValue((current) => ({ ...current, [name]: value }));
+     };
+
+    const uploadProductImage = async (file) => {
         const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
         const { preSignedUrl, key } = response.data || {};
         if (!preSignedUrl || !key) throw new Error('Unable to create an image upload URL.');
@@ -91,11 +96,10 @@ const EditProduct = () => {
             navigate('/dashboard/products');
         } catch (error) {
             Swal.fire({ position: 'top-end', icon: 'error', title: error?.response?.data?.message || error.message || 'Product update failed', showConfirmButton: true });
-        } finally { setLoading(false); }
+        } finally {
+            setLoading(false);
+        }
     };
-   }
-
-    }
     const editDataFilter = async()=>{
         const dt = await productAllData.find(val => val._id === id)  
         if(dt){ 
