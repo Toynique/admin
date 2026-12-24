@@ -56,11 +56,7 @@ const EditProduct = () => {
      const [formValue, setFormValue] = useState({})
 
 
-     const formHandle = (e)=>{
-        const name = e.target.name;
-        const value = e.target.value;
-        const lowervalue = value.toLowerCase()
-        setFormValue({...formValue, [name]:lowervalue}    const uploadProductImage = async (file) => {
+     const formHandle = (e) => {,        const { name, value } = e.target;,        setFormValue((current) => ({ ...current, [name]: value }));,     };,    const uploadProductImage = async (file) => {
         const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
         const { preSignedUrl, key } = response.data || {};
         if (!preSignedUrl || !key) throw new Error('Unable to create an image upload URL.');
