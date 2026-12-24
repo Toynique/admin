@@ -38,7 +38,8 @@ axios.interceptors.response.use(
   (error) => {
     const requestUrl = new URL(error?.config?.url || '', window.location.origin);
     const apiOrigin = new URL(Url).origin;
-    if (error?.response?.status === 401 && requestUrl.origin === apiOrigin && !requestUrl.pathname.includes('/admin/login')) {
+    const isPublicAdminAuthRoute = ['/admin/login', '/admin/forget-password', '/admin/resetPassword'].includes(requestUrl.pathname);
+    if (error?.response?.status === 401 && requestUrl.origin === apiOrigin && !isPublicAdminAuthRoute) {
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
       if (window.location.pathname !== '/login') {
