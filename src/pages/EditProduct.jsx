@@ -113,7 +113,7 @@ const EditProduct = () => {
         setSalePrice(dt.salePrice)
         setDiscount(dt.discount) 
         setTotalProduct(dt.totalProduct)
-        setSubCategory(dt.subCategory)
+        setSubCategory(dt.subcategory || dt.subCategory || '')
         setSku(dt.sku)
         setBatch(dt.batch) 
         setOldThumbnailImage(dt.thumbnailImage) 
