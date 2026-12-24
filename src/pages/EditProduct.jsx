@@ -61,6 +61,12 @@ const EditProduct = () => {
         setFormValue((current) => ({ ...current, [name]: value }));
      };
 
+    const resolveImageUrl = (value) => {
+        if (!value) return '';
+        if (/^https?:\/\//i.test(value)) return value;
+        return `${Url}/${String(value).replace(/^\/+/, '')}`;
+    };
+
     const uploadProductImage = async (file) => {
         const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
         const { preSignedUrl, key } = response.data || {};
@@ -73,7 +79,7 @@ const EditProduct = () => {
     const submit = async (e) => {
         e.preventDefault();
         if (loading) return;
-        if (!productName.trim() || !mrp || !salePrice || !discount || !subCategory.trim() || !sku.trim() || !batch.trim() || !category.trim() || !descriptionValue || !height || !width || !depth || !measurement || !shortDescription.trim() || !keyvalue || !specificationvalue || !otherValue) {
+        if (!productName.trim() || mrp === '' || salePrice === '' || !subCategory.trim() || !sku.trim() || !batch.trim() || !category.trim() || !descriptionValue.trim() || !height || !width || !depth || !measurement || !shortDescription.trim() || (!oldThumbnailImage && !thumbnailImage) || (!Array.isArray(oldImages) && !(images && images.length)) || !formValue.character || !formValue.subcharacter) {
             Swal.fire('Please complete all required product fields.');
             return;
         }
@@ -185,7 +191,7 @@ const EditProduct = () => {
                                 <input type="file" name="thumbnailImage" onChange={e=>thumbnailImagefunc(e.target.files[0])} className="form-control" />
                             </div>
                             <div className="mt-2">
-                                <img src={`${Url}/${oldThumbnailImage}`} alt="" style={{width: "100px"}} className="border rounded" /> 
+                                <img src={resolveImageUrl(oldThumbnailImage)} alt="" style={{width: "100px"}} className="border rounded" /> 
                             </div> 
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
@@ -197,7 +203,7 @@ const EditProduct = () => {
                                 {oldImages && oldImages.map((cv, i)=>{
                                     return(
                                         <div className="position-relative" key={i}>
-                                        <img  src={`${Url}/${cv}`} alt="" style={{width: "100px"}} className="border rounded me-1 mb-1"/>
+                                        <img  src={resolveImageUrl(cv)} alt="" style={{width: "100px"}} className="border rounded me-1 mb-1"/>
                                         <span className="position-absolute top-0 end-0 text-danger">-</span> 
                                         </div>
                                     )
@@ -309,7 +315,7 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Character</p>
-                                <select name="subcharacter" onChange={e=>setFormValue(e)} id="" className="form-select" required> 
+                                <select name="subcharacter" value={formValue.subcharacter || ''} onChange={e=>formHandle(e)} id="" className="form-select" required> 
                                 {formValue.character && subcharacterAllData.filter(val => val.character === formValue.character).map((value, i)=>{
                                     return(
                                         <option value={value.subcharacter} key={i}>{value.subcharacter}</option>
