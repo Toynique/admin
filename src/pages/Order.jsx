@@ -72,7 +72,6 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.error('Unable to load admin orders:', error);
     } finally {
       setLoading(false);
     }
@@ -138,7 +137,6 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
           if (error.response?.status === 409 && /cancelled/i.test(error.response?.data?.message || '')) {
             Swal.fire({
               title: "Order has been Cancelled",
