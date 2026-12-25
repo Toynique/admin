@@ -129,7 +129,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Large screen banner</p>
-                                    <input type="file" name="bannerLg" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="bannerLg" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
@@ -141,7 +141,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Tablet screen banner</p>
-                                    <input type="file" name="bannerMd" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="bannerMd" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
@@ -153,7 +153,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Mobile screen banner</p>
-                                    <input type="file" name="bannerSm" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="bannerSm" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
