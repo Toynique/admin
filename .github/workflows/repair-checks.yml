@@ -2,9 +2,12 @@ name: Admin repair checks
 
 on:
   push:
-    branches: [security-repair]
+    branches: [security-repair, node26-admin-fix]
   pull_request:
     branches: [security-repair]
+
+permissions:
+  contents: read
 
 jobs:
   build:
