@@ -126,7 +126,6 @@ const Category = () => {
       })
     } catch (error) {
       setLoading(false)
-      console.log(error);
     }
     setLoading(false)
   }
@@ -153,7 +152,6 @@ const Category = () => {
       })
     } catch (error) {
       setLoading(false)
-      console.log(error);
     }
     setLoading(false)
   }
@@ -163,7 +161,6 @@ const Category = () => {
     setUploadLoading(true)
 
     const targetApi = activeModal === "categoryBanner" ? 'category' : activeModal === "characterBanner" ? 'character' : undefined;
-    console.log("targetApi", targetApi);
     setFileErrMsg('')
 
     try {
@@ -178,7 +175,6 @@ const Category = () => {
                 setProgressValue(progress)
               },
             })
-            console.log("responseFileSave", responseFileSave);
             if (responseFileSave.status === 200) {
               const fileUrl = `${awsFileUrl}/${key}`
               setFormValue({ ...formValue, [name]: fileUrl })
@@ -201,7 +197,6 @@ const Category = () => {
       }
 
     } catch (error) {
-      console.log(error);
       setUploadLoading(false)
     }
     setUploadLoading(false)
