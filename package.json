@@ -97,6 +97,6 @@
     "nth-check": "2.1.1"
   },
   "engines": {
-    "node": "26.x"
+    "node": "24.x"
   }
 }
