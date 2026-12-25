@@ -249,7 +249,7 @@ const UpdateProduct = () => {
         e.preventDefault();
         console.log("updateImageValue", updateImageValue);
         
-        if (formValue?._id && updateImageValue?.position && updateImageValue?.imageLink) {
+        if (formValue?._id && updateImageValue?.position !== undefined && updateImageValue?.position !== null && updateImageValue?.position !== '' && updateImageValue?.imageLink) {
             try {
                 const response = await axios.put(`${Url}/product/${formValue._id}/add-image/${updateImageValue.position}`, updateImageValue)
                 console.log("response", response);
