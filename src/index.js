@@ -1,4 +1,5 @@
 import ReactDOM from 'react-dom/client';
+import axios from 'axios';
 import {Provider} from 'react-redux'
 
 //
@@ -7,6 +8,17 @@ import {store} from './redux/Store'
 import * as serviceWorker from './serviceWorker';
 import reportWebVitals from './reportWebVitals';
 
+
+// Attach the logged-in admin JWT to every API request. The login endpoint remains
+// public because no token is added until one exists in localStorage.
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 // ----------------------------------------------------------------------
 
