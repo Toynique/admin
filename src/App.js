@@ -36,6 +36,25 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const requestUrl = new URL(error?.config?.url || '', window.location.origin);
+    const apiOrigin = new URL(Url).origin;
+
+    if ((status === 401 || status === 403) &&
+        requestUrl.origin === apiOrigin &&
+        localStorage.getItem('token')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('admin');
+      window.location.assign('/login');
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 // ----------------------------------------------------------------------
 
 export default function App() {
