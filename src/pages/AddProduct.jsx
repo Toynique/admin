@@ -202,7 +202,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
-                                    <input type="file" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -215,7 +215,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
