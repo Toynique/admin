@@ -20,18 +20,7 @@ import { subcharacterdata } from './redux/slice/subcharacter';
 import { bannerdata } from './redux/slice/banner';
 import { Url } from './url/url';
 
-// Attach the current admin session to API requests from the existing axios calls.
-axios.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  const requestUrl = new URL(config.url || '', window.location.origin);
-  const apiOrigin = new URL(Url).origin;
-  if (token && requestUrl.origin === apiOrigin) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
+// Request authentication is installed once in src/index.js.
 // Expired/invalid admin sessions should not leave the dashboard appearing logged in.
 axios.interceptors.response.use(
   (response) => response,
