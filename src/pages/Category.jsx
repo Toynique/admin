@@ -458,7 +458,7 @@ const Category = () => {
             <form action="" onSubmit={(e) => bannerUpdate(e)}>
               <div className="form-group mb-3">
                 <p className='mb-1'>Category Banner</p>
-                <input type="file" accept="image/*" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e => bannerFileHandle(e)} required />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e => bannerFileHandle(e)} required />
                 <small className='text-danger'>{fileErrMsg}</small>
                 <div className="d-flex justify-content-end gap-2 pt-2">
                   {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -490,7 +490,7 @@ const Category = () => {
             <form action="" onSubmit={(e) => bannerUpdate(e)}>
               <div className="form-group mb-3">
                 <p className='mb-1'>character Banner</p>
-                <input type="file" accept="image/*" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e => bannerFileHandle(e)} required />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e => bannerFileHandle(e)} required />
                 <small className='text-danger'>{fileErrMsg}</small>
 
                 <div className="d-flex justify-content-end gap-2 pt-2">
@@ -525,7 +525,7 @@ const Category = () => {
             </div>
             <div className="form-group mb-3"> 
                 <p className='mb-1'>Category Banner</p> 
-                <input type="file" accept="image/*" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e=>fileHandle(e)}  required/>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name='bannerImage' className='form-control' placeholder='Upload Banner Image' onChange={e=>fileHandle(e)}  required/>
                 
                 <small className='text-danger'>{fileErrMsg}</small>
             </div>
