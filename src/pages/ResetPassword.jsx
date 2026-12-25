@@ -97,7 +97,6 @@ export default function ResetPassword() {
               })
               navigate('/login')
         } catch (error) {
-            console.log(error);
             setErrMsg(error?.response?.data?.message || 'Unable to reset the password. Please try again.')
         }
         
