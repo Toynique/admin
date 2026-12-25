@@ -66,7 +66,6 @@ const Order = () => {
           limit
         }
       })
-      setLoading(false)
       if (response.status === 200) {
         setOrderAllData(response.data.data)
         setTotalOrder(response.data.totalOrder)
@@ -74,8 +73,9 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.log(error);
-      console.log(error);
+      console.error('Unable to load admin orders:', error);
+    } finally {
+      setLoading(false);
     }
   }
   const confirmOrder = async (orderId) => {
