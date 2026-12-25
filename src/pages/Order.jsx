@@ -40,7 +40,6 @@ const Order = () => {
   const searchfunc = async (value) => {
     if (value.length > 0) {
       let findproduct = await axios.get(`${Url}/product/search/${value}`)
-      console.log("findproduct", findproduct);
 
       findproduct = findproduct.data
       setSearchValueData(findproduct)
@@ -101,7 +100,6 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
           Swal.fire({
             position: 'top-end',
             icon: 'error',
@@ -141,7 +139,7 @@ const Order = () => {
           fetchOrderData()
         } catch (error) {
           console.log(error);
-          if (error.response.status === 401) {
+          if (error.response?.status === 401 && /already cancelled/i.test(error.response?.data?.message || '')) {
             Swal.fire({
               title: "Order has been Cancelled",
               text: "This Order has been Cancelled by Customer. Please don't Dispatch this Order.",
