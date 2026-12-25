@@ -40,7 +40,6 @@ const Order = () => {
   const searchfunc = async (value) => {
     if (value.length > 0) {
       let findproduct = await axios.get(`${Url}/product/search/${value}`)
-      console.log("findproduct", findproduct);
 
       findproduct = findproduct.data
       setSearchValueData(findproduct)
@@ -73,7 +72,7 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.error('Unable to load orders:', error);
+      console.error('Unable to load orders:', error?.response?.data?.message || error?.message || 'Request failed');
     } finally {
       setLoading(false);
     }
@@ -101,7 +100,6 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
           Swal.fire({
             position: 'top-end',
             icon: 'error',
@@ -140,7 +138,6 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
           if (error.response?.status === 409) {
             Swal.fire({
               title: "Order cannot be dispatched",
