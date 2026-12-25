@@ -63,11 +63,12 @@ export default function LoginForm() {
           navigate("/dashboard")
         })
       } catch (error) {
-        console.log(error);
         setLoading(false)
-        if(error.response.status === 401) {
-          setErrorMsg(error.response.data.message)
-        }
+        const status = error?.response?.status;
+        const message = error?.response?.data?.message;
+        setErrorMsg(message || (status === 401
+          ? 'Invalid email or password.'
+          : 'Unable to sign in right now. Please try again.'));
       }
     }
     else {
@@ -111,10 +112,8 @@ export default function LoginForm() {
       })
       setInfoMsg('A password reset link has been sent to your email. Please check your inbox to proceed.') 
     } catch (error) {
-      console.log(error);
-      if(error.response.status === 401) {
-        setInfoMsg(error.response.data.message)
-      }
+      const message = error?.response?.data?.message;
+      setInfoMsg(message || 'Unable to send a password reset link right now. Please try again.');
       setResetPasswordLoading(false)
     }
   }
