@@ -25,7 +25,7 @@ import { Url } from './url/url';
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
-    const requestUrl = new URL(error?.config?.url || '', window.location.origin);
+    const requestUrl = new URL(error?.config?.url || '', error?.config?.baseURL || Url);
     const apiOrigin = new URL(Url).origin;
     const isPublicAdminAuthRoute = ['/admin/login', '/admin/forget-password', '/admin/resetPassword'].includes(requestUrl.pathname);
     if (error?.response?.status === 401 && requestUrl.origin === apiOrigin && !isPublicAdminAuthRoute) {
