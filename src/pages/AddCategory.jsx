@@ -96,9 +96,8 @@ const AddCategory = () => {
             }
         } catch (error) {
             setSubCatLoading(false)
-            Swal.fire({ icon: 'error', title: 'Unable to save category changes', text: error?.response?.data?.message || 'Please try again.' });
-            console.log("subcategory not create");
-        }
+            Swal.fire({ icon: 'error', title: 'Unable to create subcategory', text: error?.response?.data?.message || 'Please try again.' });
+                    }
     }
     
 

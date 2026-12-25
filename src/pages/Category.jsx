@@ -153,7 +153,7 @@ const Category = () => {
       })
     } catch (error) {
       setLoading(false)
-      console.log(error);
+      Swal.fire({ icon: 'error', title: 'Unable to update category or banner', text: error?.response?.data?.message || 'Please try again.' });
     }
     setLoading(false)
   }
@@ -199,7 +199,7 @@ const Category = () => {
       }
 
     } catch (error) {
-      console.log(error);
+      Swal.fire({ icon: 'error', title: 'Banner upload failed', text: error?.response?.data?.message || 'Please try again.' });
       setUploadLoading(false)
     }
     setUploadLoading(false)
