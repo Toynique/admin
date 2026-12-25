@@ -69,7 +69,6 @@ const AddBlog = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
             setUploadLoading(false)
         } 
         setUploadLoading(false)
@@ -101,7 +100,6 @@ const AddBlog = () => {
                     showConfirmButton: false,
                     timer: 1500
                 }) 
-                console.log(error.message);
                 setLoading(false)
             }
         }
