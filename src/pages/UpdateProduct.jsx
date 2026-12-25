@@ -99,6 +99,7 @@ const UpdateProduct = () => {
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -137,6 +138,7 @@ const UpdateProduct = () => {
             }
         } catch (error) {
             setUpdateImageLoading(false)
+            Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         }
         setUpdateImageLoading(false)
     }
@@ -174,6 +176,7 @@ const UpdateProduct = () => {
             }
         } catch (error) {
             setUploadLoading(false)
+            Swal.fire({ icon: 'error', title: 'Thumbnail upload failed', text: error?.response?.data?.message || 'Please try again.' });
         }
         setUploadLoading(false)
     }
@@ -262,6 +265,7 @@ const UpdateProduct = () => {
                 }
 
             } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Product image update failed', text: error?.response?.data?.message || 'Please try again.' });
             }
         }
 
