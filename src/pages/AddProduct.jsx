@@ -84,6 +84,7 @@ const AddProduct = () => {
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -122,6 +123,7 @@ const AddProduct = () => {
             }
         } catch (error) {
             setUploadLoading(false)
+            Swal.fire({ icon: 'error', title: 'Thumbnail upload failed', text: error?.response?.data?.message || 'Please try again.' });
         }
         setUploadLoading(false)
     }
