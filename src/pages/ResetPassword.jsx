@@ -70,7 +70,6 @@ export default function ResetPassword() {
     const handleClick = async(e) => {
         e.preventDefault();
         setErrMsg('')
-        console.log("formValue", {...formValue, id, otp});
         if(!formValue.password){
             setErrMsg('New password is required')
             return true
@@ -94,11 +93,11 @@ export default function ResetPassword() {
               })
               navigate('/login')
         } catch (error) {
-            console.log(error);
-            if(error.response.status === 401) {
-                console.log("error 401",error);
-                setErrMsg(error.response.data.message) 
-            }
+            const status = error?.response?.status;
+            const message = error?.response?.data?.message;
+            setErrMsg(message || (status === 401
+                ? 'This reset link is invalid or expired. Please request another one.'
+                : 'Unable to reset your password right now. Please try again.'));
         }
         
     return true
