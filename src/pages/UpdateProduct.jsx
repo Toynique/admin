@@ -99,7 +99,6 @@ const UpdateProduct = () => {
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
-            console.log(error);
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -137,7 +136,6 @@ const UpdateProduct = () => {
                 setUpdateImageLoading(false)
             }
         } catch (error) {
-            console.log(error);
             setUpdateImageLoading(false)
         }
         setUpdateImageLoading(false)
@@ -175,7 +173,6 @@ const UpdateProduct = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
             setUploadLoading(false)
         }
         setUploadLoading(false)
@@ -206,13 +203,11 @@ const UpdateProduct = () => {
                     showConfirmButton: false,
                     timer: 1500
                 })
-                console.log(error.message);
                 setLoading(false)
             }
         }
         else {
             setLoading(false)
-            console.log("all fields are required ");
             Swal.fire('All fields are required')
         }
 
@@ -247,12 +242,10 @@ const UpdateProduct = () => {
     }
     const updateImageSubmit = async (e) => {
         e.preventDefault();
-        console.log("updateImageValue", updateImageValue);
         
         if (formValue?._id && updateImageValue?.position !== undefined && updateImageValue?.position !== null && updateImageValue?.position !== '' && updateImageValue?.imageLink) {
             try {
                 const response = await axios.put(`${Url}/product/${formValue._id}/add-image/${updateImageValue.position}`, updateImageValue)
-                console.log("response", response);
                 
                 dispatch(productdata())
                 closeModal()
@@ -269,7 +262,6 @@ const UpdateProduct = () => {
                 }
 
             } catch (error) {
-                console.log(error)
             }
         }
 
