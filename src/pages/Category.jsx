@@ -126,7 +126,7 @@ const Category = () => {
       })
     } catch (error) {
       setLoading(false)
-      console.log(error);
+      Swal.fire({ icon: 'error', title: 'Unable to save category changes', text: error?.response?.data?.message || 'Please try again.' });
     }
     setLoading(false)
   }
@@ -162,8 +162,7 @@ const Category = () => {
     const name = e.target.name
     setUploadLoading(true)
 
-    const targetApi = activeModal === "categoryBanner" ? 'category' : activeModal === "characterBanner" ? 'character' : undefined;
-    console.log("targetApi", targetApi);
+    const targetApi = activeModal === "categoryBanner" ? 'category' : activeModal === "characterBanner" ? 'character' : undefined;
     setFileErrMsg('')
 
     try {
@@ -177,8 +176,7 @@ const Category = () => {
                 const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
                 setProgressValue(progress)
               },
-            })
-            console.log("responseFileSave", responseFileSave);
+            })
             if (responseFileSave.status === 200) {
               const fileUrl = `${awsFileUrl}/${key}`
               setFormValue({ ...formValue, [name]: fileUrl })

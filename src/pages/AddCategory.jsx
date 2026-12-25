@@ -60,7 +60,7 @@ const AddCategory = () => {
             })
         } catch (error) {
             setCatLoading(false)
-            console.log(error);
+            Swal.fire({ icon: 'error', title: 'Unable to create category', text: error?.response?.data?.message || 'Please try again.' });
         }
         setCatLoading(false)
     }
@@ -96,7 +96,7 @@ const AddCategory = () => {
             }
         } catch (error) {
             setSubCatLoading(false)
-            console.log(error);
+            Swal.fire({ icon: 'error', title: 'Unable to save category changes', text: error?.response?.data?.message || 'Please try again.' });
             console.log("subcategory not create");
         }
     }
