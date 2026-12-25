@@ -17,4 +17,7 @@ jobs:
         with:
           node-version: 26
       - run: npm install --legacy-peer-deps
-      - run: npm run build
+      - name: Build (match Vercel CI=false setting)
+        run: npm run build
+        env:
+          CI: 'false'
