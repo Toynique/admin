@@ -72,6 +72,13 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
+      setOrderAllData([]);
+      setTotalOrder(0);
+      Swal.fire({
+        icon: 'error',
+        title: 'Unable to load orders',
+        text: 'Please check your Admin session and try again.'
+      });
     } finally {
       setLoading(false);
     }
