@@ -196,7 +196,7 @@ const Category = () => {
           setUploadLoading(false)
         }
         else {
-          setFileErrMsg('Please keep file size less than 100 kb')
+          setFileErrMsg('Please keep file size less than 1 MB')
         }
       }
 
