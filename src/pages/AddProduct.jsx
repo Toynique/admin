@@ -84,6 +84,12 @@ const AddProduct = () => {
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
+            setUploadStatus(false);
+            Swal.fire({
+                icon: 'error',
+                title: 'Image upload failed',
+                text: 'Please check the image format and try again.'
+            });
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
