@@ -20,7 +20,7 @@ const OrderView = () => {
     if (odrId) {
       // const dt = orderAllData.find(val => val._id === odrId)  
       // console.log("order", dt);
-      const response = await axios.get(`${Url}/api/order/${odrId}`)
+      const response = await axios.get(`${Url}/api/order/admin/${odrId}`)
       setOrder(response.data)
       // if(dt){  
       //   setOrder(dt)  
