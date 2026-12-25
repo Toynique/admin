@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom/client';
 import axios from 'axios';
+import { Url } from './url/url';
 import {Provider} from 'react-redux'
 
 //
@@ -13,7 +14,11 @@ import reportWebVitals from './reportWebVitals';
 // public because no token is added until one exists in localStorage.
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
+  const apiOrigin = new URL(Url).origin;
+  const requestOrigin = new URL(config.url || '', config.baseURL || window.location.origin).origin;
+
+  // Never send the Admin JWT to third-party services such as S3 pre-signed URLs.
+  if (token && requestOrigin === apiOrigin) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
