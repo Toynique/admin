@@ -110,7 +110,7 @@ export default function InventoryPage() {
               <div className="row g-3">
                 <div className="col-md-4"><div className="border rounded p-3"><small className="text-muted">Recorded total stock</small><h3 className="mb-0">{inventory.totalProduct ?? '—'}</h3></div></div>
                 <div className="col-md-4"><div className="border rounded p-3"><small className="text-muted">Available stock</small><h3 className="mb-0">{hasVerifiedBalance ? inventory.remainingProduct : 'Not reconciled'}</h3></div></div>
-                <div className="col-md-4"><div className="border rounded p-3"><small className="text-muted">Reserved / allocated</small><h3 className="mb-0">{hasVerifiedBalance ? Math.max(0, Number(inventory.totalProduct || 0) - inventory.remainingProduct) : '—'}</h3></div></div>
+                <div className="col-md-4"><div className="border rounded p-3"><small className="text-muted">Units not currently available</small><h3 className="mb-0">{hasVerifiedBalance ? Math.max(0, Number(inventory.totalProduct || 0) - inventory.remainingProduct) : '—'}</h3></div></div>
               </div>
               {!hasVerifiedBalance && <p className="text-warning mt-3 mb-0">Record a verified opening available balance before receiving additional stock or accepting new reservations.</p>}
             </div>
