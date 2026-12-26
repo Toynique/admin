@@ -56,12 +56,12 @@ const UpdateProduct = () => {
         const name = e.target.name;
         const value = e.target.value;
         if (name === 'category') {
-            setFormValue({ ...formValue, 'subcategory': "" });
+            setFormValue(prev => ({ ...prev, subCategory: "" }));
         }
         if (name === 'character') {
-            setFormValue({ ...formValue, 'subcharacter': "" });
+            setFormValue(prev => ({ ...prev, subcharacter: "" }));
         }
-        setFormValue({ ...formValue, [name]: value });
+        setFormValue(prev => ({ ...prev, [name === 'subcategory' ? 'subCategory' : name]: value }));
     }
     const fileHandle = async (e) => {
         const files = e.target.files;
@@ -79,6 +79,8 @@ const UpdateProduct = () => {
                     if (response.status === 200) {
                         const { preSignedUrl, key } = response?.data;
                         const responseFileSave = await axios.put(preSignedUrl, file, {
+                            headers: { "Content-Type": file.type },
+                            headers: { "Content-Type": file.type },
                             onUploadProgress: (progressEvent) => {
                                 const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
                                 setMultipleFileProgress(progress);
@@ -184,7 +186,8 @@ const UpdateProduct = () => {
         e.preventDefault()
         setLoading(true)
         if (descriptionValue) {
-            const dataValue = { ...formValue, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
+            const { totalProduct, remainingProduct, inventoryHistory, ...editableProduct } = formValue;
+            const dataValue = { ...editableProduct, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
                 await axios.post(`${Url}/product/update/${id}`, dataValue).then((data) => {
                     Swal.fire({
@@ -436,7 +439,8 @@ const UpdateProduct = () => {
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Total Product</p>
-                                        <input type="number" value={formValue.totalProduct} name="totalProduct" onChange={e => formHandle(e)} className="form-control" required />
+                                        <small id="inventory-stock-help" className="text-muted">Stock is managed separately through Inventory Management.</small>
+                                        <input type="number" value={formValue.totalProduct ?? ""} name="totalProduct" className="form-control" readOnly aria-describedby="inventory-stock-help" required />
                                     </div>
                                 </div>
                                 <div className="col-lg-6 col-12 mb-2">
@@ -455,7 +459,7 @@ const UpdateProduct = () => {
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Sub Category</p>
-                                        <select name="subcategory" value={formValue.subcategory} onChange={e => formHandle(e)} className="form-select" required>
+                                        <select name="subCategory" value={formValue.subCategory} onChange={e => formHandle(e)} className="form-select" required>
                                             <option value='' > Choose</option>
                                             {subcategoryAllData.filter(val => val.category === formValue.category).map((value, i) => {
                                                 return (
