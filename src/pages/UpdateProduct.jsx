@@ -217,31 +217,18 @@ const UpdateProduct = () => {
     }
     const removeProductImgFunc = async (e, i, productId) => {
         e.preventDefault()
-        Swal.fire({
-            title: "Are you sure?",
-            text: "You won't be able to revert this!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes, Remove it!"
-        }).then(async (result) => {
-            if (result.isConfirmed) {
-                // console.log(i, productId);
-                const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
-                dispatch(productdata())
-                if (response.status === 200) {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "success",
-                        title: "File removed successfully",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                }
-
-            }
-        });
+        const result = await Swal.fire({ title: "Are you sure?", text: "You won't be able to revert this!", icon: "warning", showCancelButton: true, confirmButtonColor: "#3085d6", cancelButtonColor: "#d33", confirmButtonText: "Yes, Remove it!" })
+        if (!result.isConfirmed) return
+        try {
+            const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
+            if (response.status !== 200) throw new Error('Image removal was not confirmed by the server.')
+            setFormValue(current => ({ ...current, images: response.data?.product?.images || current.images.filter((_, index) => index !== i) }))
+            dispatch(productdata())
+            await Swal.fire({ position: "top-end", icon: "success", title: "File removed successfully", showConfirmButton: false, timer: 1500 })
+        } catch (error) {
+            const message = error.response?.data?.message || (error.response?.status === 409 ? 'Images changed elsewhere. Refresh the product and try again.' : 'Unable to remove this image. Please retry.')
+            await Swal.fire({ icon: 'error', title: 'Image removal failed', text: message })
+        }
     }
     const updateImageSubmit = async (e) => {
         e.preventDefault();
