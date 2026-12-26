@@ -93,7 +93,12 @@ const UpdateProduct = () => {
                     }
                 }
             }, Promise.resolve());
-            setFormValue(current => ({ ...current, [name]: uploadedFiles }));
+            setFormValue(current => ({
+                ...current,
+                [name]: name === 'images'
+                    ? [...(Array.isArray(current[name]) ? current[name] : []), ...uploadedFiles]
+                    : uploadedFiles,
+            }));
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
