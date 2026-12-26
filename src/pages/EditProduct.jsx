@@ -88,7 +88,7 @@ const EditProduct = () => {
             const nextThumbnail = thumbnailImage ? await uploadProductImage(thumbnailImage) : oldThumbnailImage;
             const newlyUploadedImages = images && images.length ? await Promise.all(images.map(uploadProductImage)) : [];
             const payload = {
-                productName: productName.trim(), mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
+                productName: productName.trim(), slug: slug.trim(), mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
                 category, subcategory: subCategory, sku: sku.trim(), batch: batch.trim(),
                 keyFeature: keyvalue, specification: specificationvalue, otherInfo: otherValue, description: descriptionValue,
                 height, width, depth, measurement, shortDescription: shortDescription.trim(), replacement,
