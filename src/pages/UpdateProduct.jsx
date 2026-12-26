@@ -56,12 +56,12 @@ const UpdateProduct = () => {
         const name = e.target.name;
         const value = e.target.value;
         if (name === 'category') {
-            setFormValue(prev => ({ ...prev, subCategory: "" }));
+            setFormValue(prev => ({ ...prev, subcategory: "" }));
         }
         if (name === 'character') {
             setFormValue(prev => ({ ...prev, subcharacter: "" }));
         }
-        setFormValue(prev => ({ ...prev, [name === 'subcategory' ? 'subCategory' : name]: value }));
+        setFormValue(prev => ({ ...prev, [name]: value }));
     }
     const fileHandle = async (e) => {
         const files = e.target.files;
@@ -460,7 +460,7 @@ onUploadProgress: (progressEvent) => {
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Sub Category</p>
-                                        <select name="subCategory" value={formValue.subCategory} onChange={e => formHandle(e)} className="form-select" required>
+                                        <select name="subcategory" value={formValue.subcategory} onChange={e => formHandle(e)} className="form-select" required>
                                             <option value='' > Choose</option>
                                             {subcategoryAllData.filter(val => val.category === formValue.category).map((value, i) => {
                                                 return (
