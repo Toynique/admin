@@ -31,7 +31,6 @@ const EditProduct = () => {
     const [mrp, setMrp] = useState('');
     const [salePrice, setSalePrice] = useState('');
     const [discount, setDiscount] = useState(''); 
-    const [totalProduct] = useState('');
     const [subCategory, setSubCategory] = useState('');
     const [sku, setSku] = useState('');
     const [batch, setBatch] = useState('');
