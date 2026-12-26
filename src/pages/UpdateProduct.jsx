@@ -53,15 +53,13 @@ const UpdateProduct = () => {
 
 
     const formHandle = (e) => {
-        const name = e.target.name;
-        const value = e.target.value;
-        if (name === 'category') {
-            setFormValue({ ...formValue, 'subcategory': "" });
-        }
-        if (name === 'character') {
-            setFormValue({ ...formValue, 'subcharacter': "" });
-        }
-        setFormValue({ ...formValue, [name]: value });
+        const { name, value } = e.target;
+        setFormValue(current => ({
+            ...current,
+            [name]: value,
+            ...(name === 'category' ? { subcategory: "" } : {}),
+            ...(name === 'character' ? { subcharacter: "" } : {}),
+        }));
     }
     const fileHandle = async (e) => {
         const files = e.target.files;
@@ -95,7 +93,7 @@ const UpdateProduct = () => {
                     }
                 }
             }, Promise.resolve());
-            setFormValue({ ...formValue, [name]: uploadedFiles });
+            setFormValue(current => ({ ...current, [name]: uploadedFiles }));
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
@@ -160,7 +158,7 @@ const UpdateProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(current => ({ ...current, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -530,7 +528,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 ">
                                     <div className="form-group text-end">
-                                        <button className="btn btn-primary " type="submit" onClick={e => submit(e)} disabled={loading}>{loading ? "saving..." : "Post"}</button>
+                                        <button className="btn btn-primary " type="submit" disabled={loading}>{loading ? "saving..." : "Post"}</button>
                                     </div>
                                 </div>
                             </div>
