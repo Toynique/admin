@@ -31,7 +31,7 @@ const EditProduct = () => {
     const [mrp, setMrp] = useState('');
     const [salePrice, setSalePrice] = useState('');
     const [discount, setDiscount] = useState(''); 
-    const [totalProduct, setTotalProduct] = useState('');
+    const [totalProduct] = useState('');
     const [subCategory, setSubCategory] = useState('');
     const [sku, setSku] = useState('');
     const [batch, setBatch] = useState('');
@@ -140,7 +140,6 @@ const EditProduct = () => {
         setMrp(dt.mrp)
         setSalePrice(dt.salePrice)
         setDiscount(dt.discount) 
-        setTotalProduct(dt.totalProduct)
         setSubCategory(dt.subCategory)
         setSku(dt.sku)
         setBatch(dt.batch) 
@@ -286,7 +285,8 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Total Product</p>
-                                <input type="number" value={totalProduct} name="totalProduct" onChange={e=>setTotalProduct(e.target.value)} className="form-control" />
+                                <small className="text-muted">Stock is managed separately through Inventory Management.</small>
+                                <input type="number" value={totalProduct} name="totalProduct" className="form-control" readOnly />
                             </div>
                         </div> 
                         <div className="col-lg-6 col-12 mb-2">
