@@ -8,7 +8,8 @@ import { Url } from '../url/url';
 const OrderView = () => {
   const { orderId } = useParams()
   const navigate = useNavigate()
-  const productAllData = useSelector(d => d.product.data) || []
+  const productData = useSelector(d => d.product.data)
+  const productAllData = Array.isArray(productData) ? productData : []
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
