@@ -16,17 +16,7 @@ const OrderView = () => {
     // console.log(dt);
     return dt
   }
-  const orderFind = async (odrId) => {
-    if (odrId) {
-      // const dt = orderAllData.find(val => val._id === odrId)  
-      // console.log("order", dt);
-      const response = await axios.get(`${Url}/api/order/admin/${odrId}`)
-      setOrder(response.data)
-      // if(dt){  
-      //   setOrder(dt)  
-      // }
-    }
-  }
+
 
   const formatTime = (dateString) => {
     const date = new Date(dateString);
@@ -44,8 +34,19 @@ const OrderView = () => {
   } 
 
   useEffect(() => {
-    orderFind(orderId)
-  }, [])
+    let active = true;
+    const fetchOrder = async () => {
+      if (!orderId) return;
+      try {
+        const response = await axios.get(`${Url}/api/order/admin/${orderId}`);
+        if (active) setOrder(response.data);
+      } catch (error) {
+        if (active) setOrder(null);
+      }
+    };
+    fetchOrder();
+    return () => { active = false; };
+  }, [orderId])
 
   return (
     order ?
