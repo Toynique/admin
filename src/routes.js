@@ -18,6 +18,7 @@ import User from './pages/User';
 import AddBlog from './pages/AddBlog';
 import EditBlog from './pages/EditBlog';
 import UpdateProduct from './pages/UpdateProduct';
+import InventoryPage from './pages/InventoryPage';
 import BannerPage from './pages/Banner';
 import AddBanner from './pages/AddBanner';
 import Order from './pages/Order';
@@ -36,6 +37,7 @@ export default function Router() {
         { path: 'app', element: <DashboardAppPage /> }, 
         { path: 'user', element: <User/>},
         { path: 'products', element: <ProductsPage /> },
+        { path: 'inventory', element: <InventoryPage /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
         { path: 'category', element: <Category/> },
