@@ -2,14 +2,26 @@ name: Admin repair checks
 
 on:
   push:
-    branches: [security-repair, node26-admin-fix]
+    branches: [security-repair, node26-admin-fix, admin-auth-repair]
   pull_request:
-    branches: [security-repair]
+    branches: [security-repair, node26-admin-fix]
 
 permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: Lint admin source
+        run: npm run lint
+
   build:
     runs-on: ubuntu-latest
     steps:

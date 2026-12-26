@@ -40,7 +40,6 @@ const Order = () => {
   const searchfunc = async (value) => {
     if (value.length > 0) {
       let findproduct = await axios.get(`${Url}/product/search/${value}`)
-      console.log("findproduct", findproduct);
 
       findproduct = findproduct.data
       setSearchValueData(findproduct)
@@ -66,7 +65,6 @@ const Order = () => {
           limit
         }
       })
-      setLoading(false)
       if (response.status === 200) {
         setOrderAllData(response.data.data)
         setTotalOrder(response.data.totalOrder)
@@ -74,8 +72,9 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.log(error);
-      console.log(error);
+      console.error('Unable to load orders:', error?.response?.data?.message || error?.message || 'Request failed');
+    } finally {
+      setLoading(false);
     }
   }
   const confirmOrder = async (orderId) => {
@@ -101,7 +100,6 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
           Swal.fire({
             position: 'top-end',
             icon: 'error',
@@ -140,11 +138,10 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
-          if (error.response.status === 401) {
+          if (error.response?.status === 409) {
             Swal.fire({
-              title: "Order has been Cancelled",
-              text: "This Order has been Cancelled by Customer. Please don't Dispatch this Order.",
+              title: "Order cannot be dispatched",
+              text: error.response?.data?.message || "The order is cancelled or is not in a valid fulfilment state.",
               icon: "warning",
               showClass: {
                 popup: `

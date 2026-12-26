@@ -84,7 +84,7 @@ const AddProduct = () => {
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
-            console.log(error);
+            Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -122,8 +122,8 @@ const AddProduct = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
             setUploadLoading(false)
+            Swal.fire({ icon: 'error', title: 'Thumbnail upload failed', text: error?.response?.data?.message || 'Please try again.' });
         }
         setUploadLoading(false)
     }
@@ -155,13 +155,11 @@ const AddProduct = () => {
                     showConfirmButton: false,
                     timer: 1500
                 })
-                console.log(error.message);
                 setLoading(false)
             }
         }
         else {
             setLoading(false)
-            console.log("all fields are required ");
             Swal.fire('All fields are required')
         }
 

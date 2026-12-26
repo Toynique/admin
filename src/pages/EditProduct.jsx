@@ -8,7 +8,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 
 
-import { Url } from "../url/url";
+import { Url, awsFileUrl } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
 import "../App.css"
@@ -56,89 +56,56 @@ const EditProduct = () => {
      const [formValue, setFormValue] = useState({})
 
 
-     const formHandle = (e)=>{
-        const name = e.target.name;
-        const value = e.target.value;
-        const lowervalue = value.toLowerCase()
-        setFormValue({...formValue, [name]:lowervalue});
-     }
+     const formHandle = (e) => {
+        const { name, value } = e.target;
+        setFormValue((current) => ({ ...current, [name]: value }));
+     };
 
+    const resolveImageUrl = (value) => {
+        if (!value) return '';
+        if (/^https?:\/\//i.test(value)) return value;
+        return `${Url}/${String(value).replace(/^\/+/, '')}`;
+    };
 
-    const submit = async(e)=>{
-        e.preventDefault() 
-        setLoading(true)   
-        const {altTag} = formValue 
-        if(productName && mrp && salePrice && discount  && totalProduct && subCategory && sku && batch && category && keyvalue && specificationvalue && otherValue && descriptionValue && height && width && depth && measurement && shortDescription && slug && type ){ 
-            const formData = new FormData();   
-            formData.append("productName", productName);
-            formData.append("mrp", mrp);
-            formData.append("salePrice", salePrice);
-            formData.append("discount", discount); 
-            formData.append("totalProduct", totalProduct);
-            formData.append("category", category);
-            formData.append("subCategory", subCategory);
-            formData.append("sku", sku);
-            formData.append("batch", batch); 
-            formData.append("keyFeature", keyvalue);
-            formData.append("specification", specificationvalue);
-            formData.append("otherInfo", otherValue);
-            formData.append("description", descriptionValue);  
-            formData.append("height", height);  
-            formData.append("width", width);  
-            formData.append("depth", depth);  
-            formData.append("measurement", measurement);  
-            formData.append("shortDescription", shortDescription);  
-            formData.append("replacement", replacement); 
-            formData.append("slug", slug); 
-            formData.append("type", type); 
-            formData.append("altTag", altTag); 
+    const uploadProductImage = async (file) => {
+        const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
+        const { preSignedUrl, key } = response.data || {};
+        if (!preSignedUrl || !key) throw new Error('Unable to create an image upload URL.');
+        const uploaded = await axios.put(preSignedUrl, file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+        if (uploaded.status < 200 || uploaded.status >= 300) throw new Error('Image upload failed.');
+        return `${awsFileUrl}/${key}`;
+    };
 
-            if(thumbnailImage){ 
-                formData.append("thumbnailImage", thumbnailImage); 
-            }
-            else{ 
-                formData.append("thumbnailImage", oldThumbnailImage);
-            } 
-            if(images){ 
-                for(let i = 0; i < images.length; i += 1) { 
-                    formData.append("images", images[i]); 
-                } 
-            }
-            else{ 
-                formData.append("images", [oldImages]); 
-            }  
-            try {
-                await axios.post(`${Url}/product/update/${id}`, formData).then((data)=>{ 
-                    Swal.fire({
-                        position: 'top-end',
-                        icon: 'success',
-                        title: 'Product Updated Successfully',
-                        showConfirmButton: false,
-                        timer: 1500
-                      })
-                    setLoading(false)
-                    dispatch(productdata())
-                    navigate("/dashboard/products")
-                })
-            } catch (error) { 
-                console.log(error.message);
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: 'something went wrong',
-                    showConfirmButton: false,
-                    timer: 1500
-                  })
-                setLoading(false)
-            }
+    const submit = async (e) => {
+        e.preventDefault();
+        if (loading) return;
+        if (!productName.trim() || mrp === '' || salePrice === '' || !subCategory.trim() || !sku.trim() || !batch.trim() || !category.trim() || !descriptionValue.trim() || !height || !width || !depth || !measurement || !shortDescription.trim() || (!oldThumbnailImage && !thumbnailImage) || (!Array.isArray(oldImages) && !(images && images.length)) || !formValue.character || !formValue.subcharacter) {
+            Swal.fire('Please complete all required product fields.');
+            return;
         }
-        else {
-            setLoading(false)
-            console.log("all fields are required ");
-            Swal.fire('All fields are required')
+        setLoading(true);
+        try {
+            const nextThumbnail = thumbnailImage ? await uploadProductImage(thumbnailImage) : oldThumbnailImage;
+            const newlyUploadedImages = images && images.length ? await Promise.all(images.map(uploadProductImage)) : [];
+            const payload = {
+                productName: productName.trim(), mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
+                category, subcategory: subCategory, sku: sku.trim(), batch: batch.trim(),
+                keyFeature: keyvalue, specification: specificationvalue, otherInfo: otherValue, description: descriptionValue,
+                height, width, depth, measurement, shortDescription: shortDescription.trim(), replacement,
+                altTag: formValue.altTag || '', thumbnailImage: nextThumbnail,
+                images: [...(Array.isArray(oldImages) ? oldImages : []), ...newlyUploadedImages],
+                character: formValue.character || '', subcharacter: formValue.subcharacter || ''
+            };
+            await axios.post(`${Url}/product/update/${id}`, payload, { headers: { 'Content-Type': 'application/json' } });
+            Swal.fire({ position: 'top-end', icon: 'success', title: 'Product Updated Successfully', showConfirmButton: false, timer: 1500 });
+            dispatch(productdata());
+            navigate('/dashboard/products');
+        } catch (error) {
+            Swal.fire({ position: 'top-end', icon: 'error', title: error?.response?.data?.message || error.message || 'Product update failed', showConfirmButton: true });
+        } finally {
+            setLoading(false);
         }
-
-    }
+    };
     const editDataFilter = async()=>{
         const dt = await productAllData.find(val => val._id === id)  
         if(dt){ 
@@ -152,7 +119,7 @@ const EditProduct = () => {
         setSalePrice(dt.salePrice)
         setDiscount(dt.discount) 
         setTotalProduct(dt.totalProduct)
-        setSubCategory(dt.subCategory)
+        setSubCategory(dt.subcategory || dt.subCategory || '')
         setSku(dt.sku)
         setBatch(dt.batch) 
         setOldThumbnailImage(dt.thumbnailImage) 
@@ -192,7 +159,7 @@ const EditProduct = () => {
             </div>  
             {productAllData ? 
             <div className="p-3 bg-light rounded shadow border">
-                <form action="">
+                <form action="" onSubmit={submit}>
                     <div className="row">
                         <div className="col-12 mb-2">
                             <div className="form-group">
@@ -224,7 +191,7 @@ const EditProduct = () => {
                                 <input type="file" name="thumbnailImage" onChange={e=>thumbnailImagefunc(e.target.files[0])} className="form-control" />
                             </div>
                             <div className="mt-2">
-                                <img src={`${Url}/${oldThumbnailImage}`} alt="" style={{width: "100px"}} className="border rounded" /> 
+                                <img src={resolveImageUrl(oldThumbnailImage)} alt="" style={{width: "100px"}} className="border rounded" /> 
                             </div> 
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
@@ -236,7 +203,7 @@ const EditProduct = () => {
                                 {oldImages && oldImages.map((cv, i)=>{
                                     return(
                                         <div className="position-relative" key={i}>
-                                        <img  src={`${Url}/${cv}`} alt="" style={{width: "100px"}} className="border rounded me-1 mb-1"/>
+                                        <img  src={resolveImageUrl(cv)} alt="" style={{width: "100px"}} className="border rounded me-1 mb-1"/>
                                         <span className="position-absolute top-0 end-0 text-danger">-</span> 
                                         </div>
                                     )
@@ -335,7 +302,7 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">character</p>
-                                <select name="character" value={formValue.character}   onChange={e=>setFormValue(e)} id="" className="form-select" required>
+                                <select name="character" value={formValue.character}   onChange={e=>formHandle(e)} id="" className="form-select" required>
                                     {/* <option defaultValue={category} >{category}</option> */}
                                     {characterAllData.map((cv, i)=>{
                                         return(
@@ -348,7 +315,7 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Character</p>
-                                <select name="subcharacter" onChange={e=>setFormValue(e)} id="" className="form-select" required> 
+                                <select name="subcharacter" value={formValue.subcharacter || ''} onChange={e=>formHandle(e)} id="" className="form-select" required> 
                                 {formValue.character && subcharacterAllData.filter(val => val.character === formValue.character).map((value, i)=>{
                                     return(
                                         <option value={value.subcharacter} key={i}>{value.subcharacter}</option>
@@ -422,7 +389,7 @@ const EditProduct = () => {
                         </div>
                         <div className="col-12 ">
                             <div className="form-group text-end">
-                                <button className="btn btn-primary " onClick={e=>submit(e)} disabled={loading}>{loading ? "saving..." : "Post"}</button>
+                                <button className="btn btn-primary " type="submit" disabled={loading}>{loading ? "saving..." : "Post"}</button>
                             </div>
                         </div>
                     </div>

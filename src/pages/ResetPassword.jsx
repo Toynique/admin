@@ -70,7 +70,6 @@ export default function ResetPassword() {
     const handleClick = async(e) => {
         e.preventDefault();
         setErrMsg('')
-        console.log("formValue", {...formValue, id, otp});
         if(!formValue.password){
             setErrMsg('New password is required')
             return true
@@ -98,7 +97,6 @@ export default function ResetPassword() {
               })
               navigate('/login')
         } catch (error) {
-            console.log(error);
             setErrMsg(error?.response?.data?.message || 'Unable to reset the password. Please try again.')
         }
         

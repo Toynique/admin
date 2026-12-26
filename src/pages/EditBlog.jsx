@@ -83,7 +83,7 @@ const EditBlog = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
+            Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || 'Please try again.' });
             setUploadLoading(false)
         }
         setUploadLoading(false)
@@ -116,7 +116,7 @@ const EditBlog = () => {
                     showConfirmButton: false,
                     timer: 1500
                 }) 
-                console.log(error.message);
+
                 setLoading(false)
             }
         }
