@@ -19,7 +19,6 @@ import { subcategorydata } from '../redux/slice/subcategory'
 const AddCategory = () => { 
     const categoryalldata = useSelector(store => store.category.data)
     const [formValue, setFormValue] = useState({});
-    const [fileValue, setFileValue] = useState({})
     const [statusValue, setStatusValue] = useState("1");
     const [subCategoryData, setSubCategoryData] = useState({});
     const [catLoading, setCatLoading] = useState(false)
@@ -27,11 +26,6 @@ const AddCategory = () => {
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
-    const filehandle = (e)=>{
-        const file = e.target.files[0]
-        const name = e.target.name
-        setFileValue({...fileValue, [name]:file})
-    }
     const formhandle = (e)=>{
         const name = e.target.name
         const value = e.target.value 
@@ -49,7 +43,7 @@ const AddCategory = () => {
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
-                    title: 'Accout Create Success',
+                    title: 'Category created successfully',
                     showConfirmButton: false,
                     timer: 1500
                   })
@@ -119,8 +113,7 @@ const AddCategory = () => {
                         
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
-                                <p className="mb-0 fw-bold">Image</p>
-                                <input type="file" name="categoryimage" onChange={e=>filehandle(e)} className="form-control" />
+                                <p className="mb-0 text-muted">Category banner can be added after creation from Category Management.</p>
                             </div>
                         </div>
                         <div className="col-lg-4 col-12 mb-2">
@@ -161,7 +154,7 @@ const AddCategory = () => {
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Category Name</p>
-                                <input type="text" className="form-control" name="subcategory" onChange={e => subcategoryformhandle(e)} />
+                                <input type="text" className="form-control" name="subcategory" value={subCategoryData.subcategory || ""} onChange={e => subcategoryformhandle(e)} required />
                             </div>
                         </div>
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
