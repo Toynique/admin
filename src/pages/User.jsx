@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async';
 import { Button, Container, Stack, Typography } from '@mui/material';
-import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 
@@ -26,9 +25,6 @@ const User = () => {
           limit
         }
       })
-      setLoading(false)
-      console.log("response", response);
-      
       if (response.status === 200) {
         setUserAllData(response.data.data)
         setTotalUser(response.data.totalUser)
@@ -36,7 +32,10 @@ const User = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.log(error); 
+      setUserAllData([]);
+      setTotalUser(0);
+    } finally {
+      setLoading(false);
     }
   }
 
