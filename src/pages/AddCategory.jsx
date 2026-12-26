@@ -45,7 +45,7 @@ const AddCategory = () => {
         const formData = new FormData()
         formData.append("category", data.category)  
         try {
-            await axios.post(`${Url}/category`, formData).then((e)=>{
+            await axios.post(`${Url}/api/category/create`, formData).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
@@ -77,7 +77,7 @@ const AddCategory = () => {
         try {
             const {category, subcategory, status} = data
             if(category && subcategory && status){
-            await axios.post(`${Url}/subcategory`, data).then((e)=>{
+            await axios.post(`${Url}/api/subcategory/create`, data).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
