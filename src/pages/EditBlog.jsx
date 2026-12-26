@@ -161,7 +161,7 @@ const EditBlog = () => {
                             <div className="form-group">
                                 <p className="mb-0 fw-bold"> Image</p> 
                                 {/* <input type="file" name="image" onChange={e=>handleImageChange(e)} className="form-control" /> */}
-                                <input type="file" name="image" onChange={e=>fileHandle(e)} className="form-control" required />
+                                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" name="image" onChange={e=>fileHandle(e)} className="form-control" />
                                 <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
 
