@@ -91,13 +91,15 @@ export default function InventoryPage() {
         </Stack>
 
         <div className="card p-3 mb-3">
-          <label className="form-label fw-bold" htmlFor="inventory-product">Select product</label>
-          <select id="inventory-product" className="form-select" value={productId} onChange={(event) => setProductId(event.target.value)}>
-            <option value="">Choose a product</option>
-            {products.map((product) => (
-              <option key={product._id} value={product._id}>{product.productName} {product.sku ? `— ${product.sku}` : ''}</option>
-            ))}
-          </select>
+          <label className="form-label fw-bold" htmlFor="inventory-product">
+            Select product
+            <select id="inventory-product" className="form-select" value={productId} onChange={(event) => setProductId(event.target.value)}>
+              <option value="">Choose a product</option>
+              {products.map((product) => (
+                <option key={product._id} value={product._id}>{product.productName} {product.sku ? `— ${product.sku}` : ''}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
@@ -120,12 +122,16 @@ export default function InventoryPage() {
               <p className="text-muted small">{hasVerifiedBalance ? 'Adds received units to total and available stock.' : 'Sets the available stock after a physical stock count. This does not change recorded total stock.'}</p>
               <div className="row g-3">
                 <div className="col-md-4">
-                  <label className="form-label" htmlFor="inventory-quantity">{hasVerifiedBalance ? 'Quantity received' : 'Verified available units'}</label>
-                  <input id="inventory-quantity" type="number" min={hasVerifiedBalance ? 1 : 0} step="1" className="form-control" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
+                  <label className="form-label" htmlFor="inventory-quantity">
+                    {hasVerifiedBalance ? 'Quantity received' : 'Verified available units'}
+                    <input id="inventory-quantity" type="number" min={hasVerifiedBalance ? 1 : 0} step="1" className="form-control" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
+                  </label>
                 </div>
                 <div className="col-md-8">
-                  <label className="form-label" htmlFor="inventory-reason">Reason / reference</label>
-                  <input id="inventory-reason" type="text" minLength="5" maxLength="300" className="form-control" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Supplier GRN or physical stock count reference" required />
+                  <label className="form-label" htmlFor="inventory-reason">
+                    Reason / reference
+                    <input id="inventory-reason" type="text" minLength="5" maxLength="300" className="form-control" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Supplier GRN or physical stock count reference" required />
+                  </label>
                 </div>
               </div>
               <div className="text-end mt-3">
