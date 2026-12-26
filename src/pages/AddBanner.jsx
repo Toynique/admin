@@ -39,70 +39,53 @@ const AddBanner = () => {
     }
 
     const fileHandle = async (e) => {
-        const file = e.target.files[0]
+        const file = e.target.files?.[0]
         const name = e.target.name
+        if (!file) return
         setUploadLoading(true)
+        setUploadStatus(false)
+        setProgressValue(0)
+        setFormValue(current => ({ ...current, [name]: '' }))
         try {
-            if (file) {
-                const response = await axios.post(`${Url}/api/createPresignedUrl/banner`, { fileName: file.name, fileType: file.type })
-                if (response.status === 200) {
-                    const { preSignedUrl, key, fileType } = response?.data
-                    const responseFileSave = await axios.put(preSignedUrl, file, {
-                        onUploadProgress: (progressEvent) => {
-                            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-                            setProgressValue(progress)
-                        },
-                    })
-                    if (responseFileSave.status === 200) {
-                        const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
-                        setUploadStatus(true)
-                        setUploadLoading(false)
-                        setProgressValue(0)
-                    }
-                    else {
-                        setUploadLoading(false)
-                        setProgressValue(0)
-                        setUploadStatus(false)
-                    }
-                    setUploadLoading(false)
+            const response = await axios.post(`${Url}/api/createPresignedUrl/banner`, { fileName: file.name, fileType: file.type })
+            const { preSignedUrl, key } = response.data || {}
+            if (response.status !== 200 || !preSignedUrl || !key) throw new Error('Upload authorization response was incomplete.')
+            const uploaded = await axios.put(preSignedUrl, file, {
+                headers: { 'Content-Type': file.type },
+                onUploadProgress: progressEvent => {
+                    if (progressEvent.total) setProgressValue(Math.round((progressEvent.loaded * 100) / progressEvent.total))
                 }
-                setUploadLoading(false)
-            }
+            })
+            if (uploaded.status !== 200) throw new Error('The image upload was not confirmed.')
+            setFormValue(current => ({ ...current, [name]: `${awsFileUrl}/${key}` }))
+            setUploadStatus(true)
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || 'Please try again.' });
+            setFormValue(current => ({ ...current, [name]: '' }))
+            await Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || error.message || 'Please try again.' })
+        } finally {
             setUploadLoading(false)
+            setProgressValue(0)
         }
-        setUploadLoading(false)
     }
     const submit = async (e) => {
         e.preventDefault()
-        setLoading(true) 
-            try { 
-                await axios.post(`${Url}/api/banner`, formValue ).then((data) => {
-                    Swal.fire({
-                        position: 'top-end',
-                        icon: 'success',
-                        title: 'Successfully Post',
-                        showConfirmButton: false,
-                        timer: 1500
-                    })
-                    setLoading(false)
-                    dispatch(bannerdata())
-                    navigate("/dashboard/banner")
-                })
-            } catch (error) {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: "Something Went Wrong",
-                    showConfirmButton: false,
-                    timer: 1500
-                })
-
-                setLoading(false)
-            } 
-
+        if (loading || uploadLoading) return
+        const requiredImages = ['bannerLg', 'bannerMd', 'bannerSm']
+        if (!formValue.title?.trim() || requiredImages.some(field => !formValue[field])) {
+            await Swal.fire('Title and all three successfully uploaded banner images are required.')
+            return
+        }
+        setLoading(true)
+        try {
+            await axios.post(`${Url}/api/banner`, formValue)
+            await Swal.fire({ position: 'top-end', icon: 'success', title: 'Successfully Posted', showConfirmButton: false, timer: 1500 })
+            dispatch(bannerdata())
+            navigate('/dashboard/banner')
+        } catch (error) {
+            await Swal.fire({ position: 'top-end', icon: 'error', title: 'Unable to create banner', text: error?.response?.data?.message || 'Please check the details and retry.' })
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
@@ -129,7 +112,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Large screen banner</p>
-                                    <input type="file" name="bannerLg" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="bannerLg" accept="image/jpeg,image/png,image/webp" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
@@ -141,7 +124,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Tablet screen banner</p>
-                                    <input type="file" name="bannerMd" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="bannerMd" accept="image/jpeg,image/png,image/webp" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
@@ -153,7 +136,7 @@ const AddBanner = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold"> Mobile screen banner</p>
-                                    <input type="file" name="bannerSm" onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="bannerSm" accept="image/jpeg,image/png,image/webp" onChange={e => fileHandle(e)} className="form-control" required />
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {/* {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />} */}
 
@@ -184,7 +167,7 @@ const AddBanner = () => {
                         </div>  */}
                             <div className="col-12 ">
                                 <div className="form-group text-end">
-                                    <button className="btn btn-primary " type="submit" disabled={(loading)} >
+                                    <button className="btn btn-primary " type="submit" disabled={loading || uploadLoading || !formValue.bannerLg || !formValue.bannerMd || !formValue.bannerSm} >
                                         {loading ? "Saving..." : "Post"}
                                     </button>
                                 </div>
