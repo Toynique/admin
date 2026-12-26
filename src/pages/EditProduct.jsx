@@ -286,7 +286,7 @@ const EditProduct = () => {
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Total Product</p>
                                 <small className="text-muted">Stock is managed separately through Inventory Management.</small>
-                                <input type="number" value={totalProduct} name="totalProduct" className="form-control" readOnly />
+                                <input type="number" value={formValue.totalProduct ?? ""} name="totalProduct" className="form-control" readOnly />
                             </div>
                         </div> 
                         <div className="col-lg-6 col-12 mb-2">
