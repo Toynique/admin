@@ -77,7 +77,7 @@ const AddBlog = () => {
         }
         setLoading(true)
         try {
-            const slug = title.toLowerCase().replace(/[^\\w\\s-]/g, '').replace(/\\s+/g, '-').replace(/--+/g, '-')
+            const slug = title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/--+/g, '-')
             await axios.post(`${Url}/blog/add`, { ...formValue, title, slug, description: descriptionValue })
             await Swal.fire({ position: 'top-end', icon: 'success', title: 'Successfully Post', showConfirmButton: false, timer: 1500 })
             dispatch(blogdata())
