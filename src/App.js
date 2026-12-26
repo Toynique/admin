@@ -66,13 +66,14 @@ export default function App() {
     dispatch(characterdata());
     dispatch(subcharacterdata());
     dispatch(productdata());
-    dispatch(userdata());
     dispatch(blogdata());
     dispatch(bannerdata());
 
-    // Orders are admin-only; avoid an unauthenticated request on the login screen.
+    // Orders and customer records are admin-only. Do not call these endpoints
+    // from the public login screen or before an admin session exists.
     if (localStorage.getItem('token')) {
       dispatch(orderdata());
+      dispatch(userdata());
     }
   }, [dispatch]);
 
