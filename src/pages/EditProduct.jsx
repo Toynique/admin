@@ -98,7 +98,7 @@ const EditProduct = () => {
 
             const payload = {
                 productName, mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
-                category, subCategory, sku, batch, keyFeature: keyvalue, specification: specificationvalue,
+                category, subcategory: subCategory, sku, batch, keyFeature: keyvalue, specification: specificationvalue,
                 otherInfo: otherValue, description: descriptionValue,
                 height, width, depth, measurement, shortDescription, replacement, slug, type,
                 altTag: formValue.altTag || "",
@@ -139,7 +139,7 @@ const EditProduct = () => {
         setMrp(dt.mrp)
         setSalePrice(dt.salePrice)
         setDiscount(dt.discount) 
-        setSubCategory(dt.subCategory)
+        setSubCategory(dt.subcategory)
         setSku(dt.sku)
         setBatch(dt.batch) 
         setOldThumbnailImage(dt.thumbnailImage) 
@@ -304,7 +304,7 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Category</p>
-                                <select name="subCategory" onChange={e=>setSubCategory(e.target.value)} id="" className="form-select">
+                                <select name="subcategory" onChange={e=>setSubCategory(e.target.value)} id="" className="form-select">
                                 {(oldCategory === category)? 
                                 <option value={subCategory} selected >{subCategory}</option> :
                                 <option  selected>Select Subcategory</option> }
