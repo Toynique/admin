@@ -45,7 +45,7 @@ const AddCategory = () => {
         const formData = new FormData()
         formData.append("category", data.category)  
         try {
-            await axios.post(`${Url}/category`, formData).then((e)=>{
+            await axios.post(`${Url}/api/category/create`, formData).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
@@ -77,7 +77,7 @@ const AddCategory = () => {
         try {
             const {category, subcategory, status} = data
             if(category && subcategory && status){
-            await axios.post(`${Url}/subcategory`, data).then((e)=>{
+            await axios.post(`${Url}/api/subcategory/create`, data).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
@@ -114,7 +114,7 @@ const AddCategory = () => {
                 <h2 className="text-capitalize">Add new Category</h2>
             </div>
             <div className="">
-                <form action="">
+                <form action="" onSubmit={submit}>
                     <div className="row align-items-end">
                         
                         <div className="col-lg-4 col-12 mb-2">
@@ -126,11 +126,11 @@ const AddCategory = () => {
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Category Name</p>
-                                <input type="text" name="category" value={formValue.category} onChange={e=>formhandle(e)} className="form-control" />
+                                <input type="text" name="category" value={formValue.category || ""} onChange={e=>formhandle(e)} className="form-control" required />
                             </div>
                         </div>
                         <div className="col-lg-4 col-12 mb-2 ">
-                            <button className="btn btn-primary" disabled={catLoading} onClick={e=>submit(e)}>{catLoading? "saving..." : "Save"}</button>
+                            <button className="btn btn-primary" type="submit" disabled={catLoading}>{catLoading? "saving..." : "Save"}</button>
                         </div>
                     </div>
                 </form>
@@ -141,14 +141,14 @@ const AddCategory = () => {
                 <h2 className="text-capitalize">Add new Sub Category</h2>
             </div>
             <div className="">
-                <form action="">
+                <form action="" onSubmit={subCategorySubmit}>
                     <div className="row align-items-end">
                         
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Choose Category</p>
-                                <select name="category" id="" className="form-select" onChange={e => subcategoryformhandle(e)}>
-                                    <option disabled selected>Select</option>
+                                <select name="category" id="" value={subCategoryData.category || ""} className="form-select" onChange={e => subcategoryformhandle(e)} required>
+                                    <option disabled value="">Select</option>
                                     {categoryalldata.map((value, i)=>{
                                         return(
                                             <option value={value.category} key={i}>{value.category}</option>
@@ -174,7 +174,7 @@ const AddCategory = () => {
                             </div>
                         </div>
                         <div className="col-lg-3 col-md-6 col-12 mb-2 ">
-                            <button className="btn btn-primary" disabled={subCatLoading} onClick={ e => subCategorySubmit(e)}>
+                            <button className="btn btn-primary" type="submit" disabled={subCatLoading}>
                             {subCatLoading? "saving..." : "Save"}
                             </button>
                         </div>
