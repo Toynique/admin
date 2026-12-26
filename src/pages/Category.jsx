@@ -55,13 +55,13 @@ const Category = () => {
     const name = e.target.name
     const value = e.target.value
     const lowerValue = value.toLowerCase();
-    setFormValue({ ...formValue, [name]: lowerValue })
+    setFormValue(current => ({ ...current, [name]: lowerValue }))
   }
   const fileHandle = (e) => {
     setFileErrMsg('')
     const name = e.target.name
     const file = e.target.files[0]
-    if (file.size < 100000) {
+    if (file && file.size < 100000) {
       setFormValue({ ...formValue, [name]: file })
     } else {
       setFileErrMsg('Please keep file size less than 100 kb')
@@ -158,52 +158,40 @@ const Category = () => {
     setLoading(false)
   }
   const bannerFileHandle = async (e) => {
-    const file = e.target.files[0]
+    const file = e.target.files?.[0]
     const name = e.target.name
+    if (!file) return
+    const targetApi = activeModal === 'categoryBanner' ? 'category' : activeModal === 'characterBanner' ? 'character' : undefined
+    if (!targetApi) return
     setUploadLoading(true)
-
-    const targetApi = activeModal === "categoryBanner" ? 'category' : activeModal === "characterBanner" ? 'character' : undefined;
+    setUploadStatus(false)
+    setProgressValue(0)
     setFileErrMsg('')
-
+    setFormValue(current => ({ ...current, [name]: '' }))
     try {
-      if (file) {
-        if (file.size < 1000000 && targetApi) {
-          const response = await axios.post(`${Url}/api/createPresignedUrl/${targetApi}`, { fileName: file.name, fileType: file.type })
-          if (response.status === 200) {
-            const { preSignedUrl, key, fileType } = response?.data
-            const responseFileSave = await axios.put(preSignedUrl, file, {
-              onUploadProgress: (progressEvent) => {
-                const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-                setProgressValue(progress)
-              },
-            })
-            if (responseFileSave.status === 200) {
-              const fileUrl = `${awsFileUrl}/${key}`
-              setFormValue({ ...formValue, [name]: fileUrl })
-              setUploadStatus(true)
-              setUploadLoading(false)
-              setProgressValue(0)
-            }
-            else {
-              setUploadLoading(false)
-              setProgressValue(0)
-              setUploadStatus(false)
-            }
-            setUploadLoading(false)
-          }
-          setUploadLoading(false)
+      if (file.size >= 1000000) throw new Error('Please keep the image file smaller than 1 MB.')
+      const response = await axios.post(`${Url}/api/createPresignedUrl/${targetApi}`, { fileName: file.name, fileType: file.type })
+      const { preSignedUrl, key } = response.data || {}
+      if (response.status !== 200 || !preSignedUrl || !key) throw new Error('Upload authorization response was incomplete.')
+      const uploaded = await axios.put(preSignedUrl, file, {
+        headers: { 'Content-Type': file.type },
+        onUploadProgress: progressEvent => {
+          if (progressEvent.total) setProgressValue(Math.round((progressEvent.loaded * 100) / progressEvent.total))
         }
-        else {
-          setFileErrMsg('Please keep file size less than 100 kb')
-        }
-      }
-
+      })
+      if (uploaded.status !== 200) throw new Error('The image upload was not confirmed.')
+      setFormValue(current => ({ ...current, [name]: `${awsFileUrl}/${key}` }))
+      setUploadStatus(true)
     } catch (error) {
-      Swal.fire({ icon: 'error', title: 'Banner upload failed', text: error?.response?.data?.message || 'Please try again.' });
+      setFormValue(current => ({ ...current, [name]: '' }))
+      setFileErrMsg(error.message || 'Banner upload failed. Please try again.')
+      await Swal.fire({ icon: 'error', title: 'Banner upload failed', text: error?.response?.data?.message || error.message || 'Please try again.' })
+    } finally {
       setUploadLoading(false)
+      setProgressValue(0)
     }
-    setUploadLoading(false)
   }
+
 
   return (
     <>
@@ -466,7 +454,7 @@ const Category = () => {
                 </div>
               </div>
               <div className="form-group text-end ">
-                <button className='btn btn-primary' type='submit' disabled={fileErrMsg || loading || !formValue.bannerImage} >{!loading ? "Save" : "Saving..."}</button>
+                <button className='btn btn-primary' type='submit' disabled={Boolean(fileErrMsg) || loading || uploadLoading || !formValue.bannerImage} >{!loading ? "Save" : "Saving..."}</button>
               </div>
             </form>
           </Modal.Body>
