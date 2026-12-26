@@ -296,8 +296,7 @@ const UpdateProduct = () => {
                 </div>
                 {productAllData && formValue ?
                     <div className="p-3 bg-light rounded shadow border">
-                        {/* <form  onSubmit={e => submit(e)}> */}
-                        <form >
+                        <form onSubmit={e => submit(e)}>
                             <div className="row">
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
