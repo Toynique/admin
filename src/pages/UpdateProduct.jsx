@@ -222,7 +222,7 @@ const UpdateProduct = () => {
         try {
             const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
             if (response.status !== 200) throw new Error('Image removal was not confirmed by the server.')
-            setFormValue(current => ({ ...current, images: response.data?.product?.images || current.images.filter((_, index) => index !== i) }))
+            setFormValue(current => ({ ...current, images: response.data?.product?.images || (Array.isArray(current.images) ? current.images.filter((_, index) => index !== i) : []) }))
             dispatch(productdata())
             await Swal.fire({ position: "top-end", icon: "success", title: "File removed successfully", showConfirmButton: false, timer: 1500 })
         } catch (error) {
