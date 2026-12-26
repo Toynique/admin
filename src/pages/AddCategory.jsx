@@ -115,12 +115,6 @@ const AddCategory = () => {
                         
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
-                                <p className="mb-0 fw-bold">Image</p>
-                                <input type="file" name="categoryimage" onChange={e=>filehandle(e)} className="form-control" />
-                            </div>
-                        </div>
-                        <div className="col-lg-4 col-12 mb-2">
-                            <div className="form-group">
                                 <p className="mb-0 fw-bold">Category Name</p>
                                 <input type="text" name="category" value={formValue.category || ''} onChange={e=>formhandle(e)} className="form-control" />
                             </div>
