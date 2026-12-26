@@ -247,12 +247,10 @@ const UpdateProduct = () => {
     }
     const updateImageSubmit = async (e) => {
         e.preventDefault();
-        console.log("updateImageValue", updateImageValue);
         
         if (formValue?._id && updateImageValue?.position && updateImageValue?.imageLink) {
             try {
                 const response = await axios.put(`${Url}/product/${formValue._id}/add-image/${updateImageValue.position}`, updateImageValue)
-                console.log("response", response);
                 
                 dispatch(productdata())
                 closeModal()
