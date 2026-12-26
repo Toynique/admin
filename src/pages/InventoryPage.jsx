@@ -92,8 +92,8 @@ export default function InventoryPage() {
 
         <div className="card p-3 mb-3">
           <div>
-            <label className="form-label fw-bold" htmlFor="inventory-product">Select product</label>
-            <select id="inventory-product" className="form-select" value={productId} onChange={(event) => setProductId(event.target.value)}>
+            <span id="inventory-product-label" className="form-label fw-bold">Select product</span>
+            <select id="inventory-product" aria-labelledby="inventory-product-label" className="form-select" value={productId} onChange={(event) => setProductId(event.target.value)}>
               <option value="">Choose a product</option>
               {products.map((product) => (
                 <option key={product._id} value={product._id}>{product.productName} {product.sku ? `— ${product.sku}` : ''}</option>
@@ -122,12 +122,12 @@ export default function InventoryPage() {
               <p className="text-muted small">{hasVerifiedBalance ? 'Adds received units to total and available stock.' : 'Sets the available stock after a physical stock count. This does not change recorded total stock.'}</p>
               <div className="row g-3">
                 <div className="col-md-4">
-                  <label className="form-label" htmlFor="inventory-quantity">{hasVerifiedBalance ? 'Quantity received' : 'Verified available units'}</label>
-                  <input id="inventory-quantity" type="number" min={hasVerifiedBalance ? 1 : 0} step="1" className="form-control" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
+                  <span id="inventory-quantity-label" className="form-label">{hasVerifiedBalance ? 'Quantity received' : 'Verified available units'}</span>
+                  <input id="inventory-quantity" aria-labelledby="inventory-quantity-label" type="number" min={hasVerifiedBalance ? 1 : 0} step="1" className="form-control" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
                 </div>
                 <div className="col-md-8">
-                  <label className="form-label" htmlFor="inventory-reason">Reason / reference</label>
-                  <input id="inventory-reason" type="text" minLength="5" maxLength="300" className="form-control" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Supplier GRN or physical stock count reference" required />
+                  <span id="inventory-reason-label" className="form-label">Reason / reference</span>
+                  <input id="inventory-reason" aria-labelledby="inventory-reason-label" type="text" minLength="5" maxLength="300" className="form-control" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Supplier GRN or physical stock count reference" required />
                 </div>
               </div>
               <div className="text-end mt-3">
