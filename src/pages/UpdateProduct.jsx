@@ -53,15 +53,13 @@ const UpdateProduct = () => {
 
 
     const formHandle = (e) => {
-        const name = e.target.name;
-        const value = e.target.value;
-        if (name === 'category') {
-            setFormValue({ ...formValue, 'subcategory': "" });
-        }
-        if (name === 'character') {
-            setFormValue({ ...formValue, 'subcharacter': "" });
-        }
-        setFormValue({ ...formValue, [name]: value });
+        const { name, value } = e.target;
+        setFormValue(current => ({
+            ...current,
+            [name]: value,
+            ...(name === 'category' ? { subcategory: "" } : {}),
+            ...(name === 'character' ? { subcharacter: "" } : {}),
+        }));
     }
     const fileHandle = async (e) => {
         const files = e.target.files;
@@ -95,7 +93,12 @@ const UpdateProduct = () => {
                     }
                 }
             }, Promise.resolve());
-            setFormValue({ ...formValue, [name]: uploadedFiles });
+            setFormValue(current => ({
+                ...current,
+                [name]: name === 'images'
+                    ? [...(Array.isArray(current[name]) ? current[name] : []), ...uploadedFiles]
+                    : uploadedFiles,
+            }));
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
@@ -126,7 +129,7 @@ const UpdateProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setUpdateImageValue({ ...updateImageValue, [name]: fileUrl })
+                        setUpdateImageValue(current => ({ ...current, [name]: fileUrl }))
                         setUpdateImageLoading(false)
                     }
                     else {
@@ -160,7 +163,7 @@ const UpdateProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(current => ({ ...current, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -217,31 +220,18 @@ const UpdateProduct = () => {
     }
     const removeProductImgFunc = async (e, i, productId) => {
         e.preventDefault()
-        Swal.fire({
-            title: "Are you sure?",
-            text: "You won't be able to revert this!",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes, Remove it!"
-        }).then(async (result) => {
-            if (result.isConfirmed) {
-                // console.log(i, productId);
-                const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
-                dispatch(productdata())
-                if (response.status === 200) {
-                    Swal.fire({
-                        position: "top-end",
-                        icon: "success",
-                        title: "File removed successfully",
-                        showConfirmButton: false,
-                        timer: 1500
-                    });
-                }
-
-            }
-        });
+        const result = await Swal.fire({ title: "Are you sure?", text: "You won't be able to revert this!", icon: "warning", showCancelButton: true, confirmButtonColor: "#3085d6", cancelButtonColor: "#d33", confirmButtonText: "Yes, Remove it!" })
+        if (!result.isConfirmed) return
+        try {
+            const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
+            if (response.status !== 200) throw new Error('Image removal was not confirmed by the server.')
+            setFormValue(current => ({ ...current, images: response.data?.product?.images || (Array.isArray(current.images) ? current.images.filter((_, index) => index !== i) : []) }))
+            dispatch(productdata())
+            await Swal.fire({ position: "top-end", icon: "success", title: "File removed successfully", showConfirmButton: false, timer: 1500 })
+        } catch (error) {
+            const message = error.response?.data?.message || (error.response?.status === 409 ? 'Images changed elsewhere. Refresh the product and try again.' : 'Unable to remove this image. Please retry.')
+            await Swal.fire({ icon: 'error', title: 'Image removal failed', text: message })
+        }
     }
     const updateImageSubmit = async (e) => {
         e.preventDefault();
@@ -309,8 +299,7 @@ const UpdateProduct = () => {
                 </div>
                 {productAllData && formValue ?
                     <div className="p-3 bg-light rounded shadow border">
-                        {/* <form  onSubmit={e => submit(e)}> */}
-                        <form >
+                        <form onSubmit={e => submit(e)}>
                             <div className="row">
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
@@ -544,7 +533,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 ">
                                     <div className="form-group text-end">
-                                        <button className="btn btn-primary " type="submit" onClick={e => submit(e)} disabled={loading}>{loading ? "saving..." : "Post"}</button>
+                                        <button className="btn btn-primary " type="submit" disabled={loading}>{loading ? "saving..." : "Post"}</button>
                                     </div>
                                 </div>
                             </div>
@@ -575,7 +564,7 @@ const UpdateProduct = () => {
                             </div>
                             <div className="form-group mb-3">
                                 <p className="mb-1">Choose Image Position</p>
-                                <select name="position" className="form-select" onChange={e => setUpdateImageValue({ ...updateImageValue, [e.target.name]: e.target.value })} required >
+                                <select name="position" className="form-select" onChange={e => setUpdateImageValue(current => ({ ...current, [e.target.name]: e.target.value }))} required >
                                     <option value="" disabled={updateImageValue.position}>Choose position</option>
                                     {formValue?.images?.map((imageValue, i) => {
                                         return (

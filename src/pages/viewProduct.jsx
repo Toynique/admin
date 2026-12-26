@@ -75,7 +75,7 @@ const ViewProduct = ()=>{
           <p><span className="fw-bold">Category</span> :- <span>{productData && productData.category}</span></p> 
           <p><span className="fw-bold">SubCategory</span> :- <span>{productData && productData.subcategory}</span></p> 
           <p><span className="fw-bold">Total Product</span> :- <span>{productData && productData.totalProduct}</span></p> 
-          <p><span className="fw-bold">Product Size</span> :- <span>{productData && productData.productSize.height}</span> * <span>{productData && productData.productSize.height}</span> * <span>{productData && productData.productSize.height}</span> (<span>{productData && productData.productSize.measurement}</span>)</p> 
+          <p><span className="fw-bold">Product Size</span> :- <span>{productData && productData.productSize?.height}</span> * <span>{productData && productData.productSize?.width}</span> * <span>{productData && productData.productSize?.depth}</span> (<span>{productData && productData.productSize?.measurement}</span>)</p> 
           <p><span className="fw-bold">Replacement (Days)</span> :- <span>{productData && productData.replacement}</span></p> 
           <p><span className="fw-bold">Batch No.</span> :- <span>{productData && productData.batch}</span></p> 
           <p><span className="fw-bold">Sku No.</span> :- <span>{productData && productData.sku}</span></p> 
