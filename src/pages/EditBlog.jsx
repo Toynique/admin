@@ -36,7 +36,7 @@ const EditBlog = () => {
         const name = e.target.name
         const value = e.target.value 
 
-        setFormValue({...formValue, [name]:value})
+        setFormValue(current => ({ ...current, [name]: value }))
     } 
 
     // const handleImageChange = (event) => {
@@ -52,90 +52,70 @@ const EditBlog = () => {
     //   };
 
       const fileHandle = async (e) => {
-        const file = e.target.files[0]
+        const file = e.target.files?.[0]
         const name = e.target.name
+        if (!file) return
         setUploadLoading(true)
+        setUploadStatus(false)
+        setProgressValue(0)
+        setFormValue(current => ({ ...current, [name]: '' }))
         try {
-            if (file) {
-                const response = await axios.post(`${Url}/api/createPresignedUrl/blogs`, { fileName: file.name, fileType: file.type })
-                if (response.status === 200) {
-                    const { preSignedUrl, key, fileType } = response?.data
-                    const responseFileSave = await axios.put(preSignedUrl, file, {
-                        onUploadProgress: (progressEvent) => {
-                            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-                            setProgressValue(progress)
-                        },
-                    })
-                    if (responseFileSave.status === 200) {
-                        const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl }) 
-                        setUploadStatus(true)
-                        setUploadLoading(false)
-                        setProgressValue(0)
-                    }
-                    else {
-                        setUploadLoading(false)
-                        setProgressValue(0)
-                        setUploadStatus(false)
-                    }
-                    setUploadLoading(false)
+            const response = await axios.post(`${Url}/api/createPresignedUrl/blogs`, { fileName: file.name, fileType: file.type })
+            const { preSignedUrl, key } = response.data || {}
+            if (response.status !== 200 || !preSignedUrl || !key) throw new Error('Upload authorization response was incomplete.')
+            const uploaded = await axios.put(preSignedUrl, file, {
+                headers: { 'Content-Type': file.type },
+                onUploadProgress: progressEvent => {
+                    if (progressEvent.total) setProgressValue(Math.round((progressEvent.loaded * 100) / progressEvent.total))
                 }
-                setUploadLoading(false)
-            }
+            })
+            if (uploaded.status !== 200) throw new Error('The image upload was not confirmed.')
+            setFormValue(current => ({ ...current, [name]: `${awsFileUrl}/${key}` }))
+            setUploadStatus(true)
         } catch (error) {
-            Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || 'Please try again.' });
+            setFormValue(current => ({ ...current, [name]: '' }))
+            await Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || error.message || 'Please try again.' })
+        } finally {
             setUploadLoading(false)
+            setProgressValue(0)
         }
-        setUploadLoading(false)
     }
 
     const submit = async(e)=>{
-        e.preventDefault() 
-        setLoading(true) 
-        const {  title, image} = {...formValue}  
-        if( descriptionValue && image ){  
-            try { 
-                const slug = title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/--+/g, '-'); 
-                await axios.post(`${Url}/blog/update/${blogId}`, {...formValue, slug, "description": descriptionValue}).then((data)=>{ 
-                    Swal.fire({
-                        position: 'top-end',
-                        icon: 'success',
-                        title: 'Successfully Post',
-                        showConfirmButton: false,
-                        timer: 1500
-                      }) 
-                    setLoading(false)
-                    dispatch(blogdata())
-                    navigate("/dashboard/blog")
-                })
-            } catch (error) {  
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: "Something Went Wrong",
-                    showConfirmButton: false,
-                    timer: 1500
-                }) 
-
-                setLoading(false)
-            }
+        e.preventDefault()
+        if (loading || uploadLoading) return
+        const title = formValue.title?.trim()
+        if (!title || !formValue.image || !formValue.altTag?.trim() || !formValue.shortDescription?.trim() || !descriptionValue?.trim()) {
+            await Swal.fire('Title, image, alt tag, short description and description are required.')
+            return
         }
-        else {
-            setLoading(false) 
-            Swal.fire('All fields are required')  
+        setLoading(true)
+        try {
+            const slug = title.toLowerCase().replace(/[^\\w\\s-]/g, '').replace(/\\s+/g, '-').replace(/--+/g, '-')
+            await axios.post(`${Url}/blog/update/${blogId}`, { ...formValue, title, slug, description: descriptionValue })
+            await Swal.fire({ position: 'top-end', icon: 'success', title: 'Successfully Updated', showConfirmButton: false, timer: 1500 })
+            dispatch(blogdata())
+            navigate('/dashboard/blog')
+        } catch (error) {
+            await Swal.fire({ position: 'top-end', icon: 'error', title: 'Unable to update blog', text: error?.response?.data?.message || 'Please check the details and retry.' })
+        } finally {
+            setLoading(false)
         }
-
     }
 
     const getDataFunc = async()=>{
-        const response = await axios.get(`${Url}/blog/find/${blogId}`)
-        setFormValue(response.data)
-        setDescriptionValue(response.data.description) 
+        try {
+            const response = await axios.get(`${Url}/blog/find/${blogId}`)
+            setFormValue(response.data)
+            setDescriptionValue(response.data.description || '')
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'Unable to load blog', text: error?.response?.data?.message || 'Please return to the blog list and retry.' })
+        }
     }
 
     useEffect(()=>{
         getDataFunc()
-    }, [])
+    }, [blogId])
     
   return (
     <>
@@ -149,7 +129,7 @@ const EditBlog = () => {
                 <h2 className="text-capitalize">Update Blog</h2>
             </div>
             <div className="p-3 bg-light rounded shadow border">
-                <form action="">
+                <form action="" onSubmit={submit}>
                     <div className="row">
                         <div className="col-12 mb-2">
                             <div className="form-group">
@@ -161,7 +141,7 @@ const EditBlog = () => {
                             <div className="form-group">
                                 <p className="mb-0 fw-bold"> Image</p> 
                                 {/* <input type="file" name="image" onChange={e=>handleImageChange(e)} className="form-control" /> */}
-                                <input type="file" name="image" onChange={e=>fileHandle(e)} className="form-control" required />
+                                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" onChange={e=>fileHandle(e)} className="form-control" />
                                 <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
 
@@ -196,7 +176,7 @@ const EditBlog = () => {
                         </div> 
                         <div className="col-12 ">
                             <div className="form-group text-end">
-                                <button className="btn btn-primary " type="submit" disabled={(loading)} onClick={e=>submit(e)} >
+                                <button className="btn btn-primary " type="submit" disabled={loading || uploadLoading || !formValue.image} >
                                 {loading ? "Saving..." : "Post"}
                                 </button>  
                             </div>
