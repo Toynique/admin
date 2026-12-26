@@ -61,7 +61,8 @@ const EditBlog = () => {
                 if (response.status === 200) {
                     const { preSignedUrl, key, fileType } = response?.data
                     const responseFileSave = await axios.put(preSignedUrl, file, {
-                        onUploadProgress: (progressEvent) => {
+                        headers: { "Content-Type": file.type },
+onUploadProgress: (progressEvent) => {
                             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
                             setProgressValue(progress)
                         },
