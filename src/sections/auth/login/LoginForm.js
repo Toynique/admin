@@ -77,7 +77,8 @@ export default function LoginForm() {
     }
      
   };
-  const startForgetTimer = () => { 
+  const startForgetTimer = () => {
+    if (forgetTimerId.current) clearInterval(forgetTimerId.current);
     forgetTimerId.current = setInterval(() => {
       setResetPasswordTimer((prevTimer) => {
         if (prevTimer - 1 < 1) { 
@@ -95,6 +96,9 @@ export default function LoginForm() {
     }  
   }, [resetPasswordTimer]);
 
+  useEffect(() => () => {
+    if (forgetTimerId.current) clearInterval(forgetTimerId.current);
+  }, []);
 
   const forgetPassword = async (e) => {
     e.preventDefault()
@@ -124,7 +128,7 @@ export default function LoginForm() {
     if (auth) {
       navigate('/dashboard', { replace: true });
     }
-  }, [auth])
+  }, [auth, navigate])
   return (
     <>
       {!auth ?
