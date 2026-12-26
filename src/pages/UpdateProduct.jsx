@@ -121,7 +121,6 @@ const UpdateProduct = () => {
                     const { preSignedUrl, key, fileType } = response?.data
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         headers: { "Content-Type": file.type },
- headers: { "Content-Type": file.type },
                         onUploadProgress: (progressEvent) => {
                             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
                             setUpdateImageProgress(progress)
