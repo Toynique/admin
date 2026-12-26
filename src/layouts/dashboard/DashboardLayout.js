@@ -44,7 +44,7 @@ export default function DashboardLayout() {
     if(!auth){
       navigate('/login', { replace: true });
     }
-  })
+  }, [auth, navigate])
   return (
     <>
     {auth? 
