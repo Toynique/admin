@@ -129,7 +129,7 @@ const UpdateProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setUpdateImageValue({ ...updateImageValue, [name]: fileUrl })
+                        setUpdateImageValue(current => ({ ...current, [name]: fileUrl }))
                         setUpdateImageLoading(false)
                     }
                     else {
@@ -564,7 +564,7 @@ const UpdateProduct = () => {
                             </div>
                             <div className="form-group mb-3">
                                 <p className="mb-1">Choose Image Position</p>
-                                <select name="position" className="form-select" onChange={e => setUpdateImageValue({ ...updateImageValue, [e.target.name]: e.target.value })} required >
+                                <select name="position" className="form-select" onChange={e => setUpdateImageValue(current => ({ ...current, [e.target.name]: e.target.value }))} required >
                                     <option value="" disabled={updateImageValue.position}>Choose position</option>
                                     {formValue?.images?.map((imageValue, i) => {
                                         return (
