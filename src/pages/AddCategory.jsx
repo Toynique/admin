@@ -27,11 +27,6 @@ const AddCategory = () => {
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
-    const filehandle = (e)=>{
-        const file = e.target.files[0]
-        const name = e.target.name
-        setFileValue({...fileValue, [name]:file})
-    }
     const formhandle = (e)=>{
         const name = e.target.name
         const value = e.target.value 
@@ -45,7 +40,7 @@ const AddCategory = () => {
         const formData = new FormData()
         formData.append("category", data.category)  
         try {
-            await axios.post(`${Url}/category`, formData).then((e)=>{
+            await axios.post(`${Url}/api/category/create`, { category: data.category }).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
@@ -77,7 +72,7 @@ const AddCategory = () => {
         try {
             const {category, subcategory, status} = data
             if(category && subcategory && status){
-            await axios.post(`${Url}/subcategory`, data).then((e)=>{
+            await axios.post(`${Url}/api/subcategory/create`, data).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
@@ -127,7 +122,7 @@ const AddCategory = () => {
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Category Name</p>
-                                <input type="text" name="category" value={formValue.category} onChange={e=>formhandle(e)} className="form-control" />
+                                <input type="text" name="category" value={formValue.category || ''} onChange={e=>formhandle(e)} className="form-control" />
                             </div>
                         </div>
                         <div className="col-lg-4 col-12 mb-2 ">
