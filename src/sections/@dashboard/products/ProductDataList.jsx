@@ -67,7 +67,7 @@ export default function ProductDataList(props) {
                             </td>
                             <td className=''>{cv.productName}</td>
                             <td  className=''>{cv.category}</td>
-                            <td  className=''>{cv.subcategory}</td>
+                            <td  className=''>{cv.subCategory || cv.subcategory || ''}</td>
                             <td  className=''>{cv.character}</td>
                             <td  className=''>{cv.subcharacter}</td> 
                             <td  >
