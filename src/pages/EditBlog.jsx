@@ -55,10 +55,10 @@ const EditBlog = () => {
         const file = e.target.files?.[0]
         const name = e.target.name
         if (!file) return
+        const previousImage = formValue[name] || ''
         setUploadLoading(true)
         setUploadStatus(false)
         setProgressValue(0)
-        setFormValue(current => ({ ...current, [name]: '' }))
         try {
             const response = await axios.post(`${Url}/api/createPresignedUrl/blogs`, { fileName: file.name, fileType: file.type })
             const { preSignedUrl, key } = response.data || {}
@@ -73,7 +73,8 @@ const EditBlog = () => {
             setFormValue(current => ({ ...current, [name]: `${awsFileUrl}/${key}` }))
             setUploadStatus(true)
         } catch (error) {
-            setFormValue(current => ({ ...current, [name]: '' }))
+            // Preserve the currently published image if replacing it fails.
+            setFormValue(current => ({ ...current, [name]: previousImage }))
             await Swal.fire({ icon: 'error', title: 'Image upload failed', text: error?.response?.data?.message || error.message || 'Please try again.' })
         } finally {
             setUploadLoading(false)
@@ -85,7 +86,7 @@ const EditBlog = () => {
         e.preventDefault()
         if (loading || uploadLoading) return
         const title = formValue.title?.trim()
-        if (!title || !formValue.image || !formValue.altTag?.trim() || !formValue.shortDescription?.trim() || !descriptionValue?.trim()) {
+        if (!title || !String(formValue.image || '').trim() || !formValue.altTag?.trim() || !formValue.shortDescription?.trim() || !descriptionValue?.trim()) {
             await Swal.fire('Title, image, alt tag, short description and description are required.')
             return
         }
