@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
@@ -13,21 +13,30 @@ const OrderView = () => {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const requestSequence = useRef(0)
 
   const productFind = (productID) => productAllData.find(val => val._id === productID)
   const orderFind = useCallback(async () => {
-    if (!orderId) { setError('Order reference is missing.'); setLoading(false); return }
+    const requestId = ++requestSequence.current
+    if (!orderId) { setOrder(null); setError('Order reference is missing.'); setLoading(false); return }
     setLoading(true); setError('')
     try {
       const response = await axios.get(`${Url}/api/order/admin/${encodeURIComponent(orderId)}`)
+      if (requestId !== requestSequence.current) return
       if (!response.data || typeof response.data !== 'object') throw new Error('Invalid order response.')
       setOrder(response.data)
     } catch (requestError) {
+      if (requestId !== requestSequence.current) return
       setOrder(null)
       setError(requestError.response?.data?.message || 'Unable to load this order. Please retry.')
-    } finally { setLoading(false) }
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false)
+    }
   }, [orderId])
-  useEffect(() => { orderFind() }, [orderFind])
+  useEffect(() => {
+    orderFind()
+    return () => { requestSequence.current += 1 }
+  }, [orderFind])
 
   const formatDate = value => {
     const date = new Date(value)
