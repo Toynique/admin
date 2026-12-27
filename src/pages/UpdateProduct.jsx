@@ -223,7 +223,9 @@ const UpdateProduct = () => {
         const result = await Swal.fire({ title: "Are you sure?", text: "You won't be able to revert this!", icon: "warning", showCancelButton: true, confirmButtonColor: "#3085d6", cancelButtonColor: "#d33", confirmButtonText: "Yes, Remove it!" })
         if (!result.isConfirmed) return
         try {
-            const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`)
+            const expectedImages = Array.isArray(formValue.images) ? [...formValue.images] : [];
+            if (!expectedImages[i]) throw new Error('The selected image is no longer available. Refresh the product and try again.');
+            const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`, { expectedImages })
             if (response.status !== 200) throw new Error('Image removal was not confirmed by the server.')
             setFormValue(current => ({ ...current, images: response.data?.product?.images || (Array.isArray(current.images) ? current.images.filter((_, index) => index !== i) : []) }))
             dispatch(productdata())
