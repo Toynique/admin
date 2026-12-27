@@ -17,7 +17,8 @@ const OrderView = () => {
 
   const productFind = (productID) => productAllData.find(val => val._id === productID)
   const orderFind = useCallback(async () => {
-    const requestId = requestSequence.current += 1
+    requestSequence.current += 1
+    const requestId = requestSequence.current
     if (!orderId) { setOrder(null); setError('Order reference is missing.'); setLoading(false); return }
     setLoading(true); setError('')
     try {
@@ -35,7 +36,9 @@ const OrderView = () => {
   }, [orderId])
   useEffect(() => {
     orderFind()
-    return () => { requestSequence.current += 1 }
+    return () => {
+      requestSequence.current = requestSequence.current + 1
+    }
   }, [orderFind])
 
   const formatDate = value => {
