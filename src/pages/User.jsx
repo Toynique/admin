@@ -1,132 +1,107 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Button, Container, Stack, Typography } from '@mui/material';
-import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
-
-
+import { Alert, Button, Container, Pagination, Stack, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import { Url } from '../url/url';
 
-const User = () => {
-  // const userAllData = useSelector(store => store.user.data) 
-  const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(100) 
-  const [userAllData, setUserAllData] = useState([]) 
-  const [totalUser, setTotalUser] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [loading, setLoading] = useState(false)
+const limit = 100;
 
-  const fetchUserData = async () => {
-    setLoading(true)
-    try {
-      const response = await axios.get(`${Url}/user/get`, {
-        params: {
-          page,
-          limit
-        }
-      })
-      setLoading(false)
-      console.log("response", response);
-      
-      if (response.status === 200) {
-        setUserAllData(response.data.data)
-        setTotalUser(response.data.totalUser)
-        setPage(response.data.currentPage)
-        setTotalPages(response.data.totalPages)
-      }
-    } catch (error) {
-      console.log(error); 
-    }
+function parsePage(payload, page) {
+  const { data, currentPage, totalUser, totalPages } = payload || {};
+  if (!Array.isArray(data) || currentPage !== page || !Number.isSafeInteger(totalUser) ||
+      totalUser < 0 || totalPages !== Math.ceil(totalUser / limit) || data.length > limit ||
+      data.length !== Math.max(0, Math.min(limit, totalUser - (page - 1) * limit))) {
+    throw new Error('Invalid customer page');
   }
-
-  const handlePageChange = (newPage) => {
-    setPage(newPage);
-  };
-
-  useEffect(() => {
-    fetchUserData()
-  }, [page, limit])
-  return (
-    <>
-      <Helmet>
-        <title> Dashboard: Products | Minimal UI </title>
-      </Helmet>
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <Typography variant="h4" gutterBottom>
-            Users
-          </Typography>
-        </Stack>
-      </Container>
-      <Container className=' '>
-        <div className='d-flex align-items-center justify-content-between felx-wrap bg-lightgray rounded-top p-3'>
-          <div>
-            <form>
-              <input type='text' placeholder='Search' className='form-control' />
-            </form>
-          </div>
-          <div>
-            <div className='d-flex align-items-center '>
-              <p className='mb-0 me-2 '>Total User : </p>
-              <h4 className='text-primary fw-bold mb-0'>{totalUser}</h4>
-            </div>
-          </div>
-        </div>
-      </Container>
-      <Container>
-        <section className='table-responsive'>
-          <table className='table table-striped table-bordered text-center table-hover align-top'>
-            <thead className='table-primary'>
-              <tr className='align-top'>
-                <th>S. No.</th>
-                <th>User Name</th>
-                <th>User Email</th>
-                <th>Total Orders</th>
-                {/* <th>Action</th> */}
-              </tr>
-            </thead>
-            <tbody>
-              {userAllData?.map((cv, i) => {
-                return (
-                  <tr className='text-center' key={i}>
-                    <td> {((page - 1) * limit) + i + 1}</td>
-                    <td className=''>{cv.name}</td>
-                    <td className=''>{cv.email}</td>
-                    {/* <td className=''>{cv.isVerify ? <p className="text-success">Verify</p> : <p className="text-warning">Unverify</p>}</td> */}
-<td>{cv.totalOrders}</td>
-                    {/* <td  >
-                      <div className='d-flex align-items-center justify-content-center'>
-                        <button className='btn border-0'>
-                          <i className="fa-solid fa-ban text-danger fa-lg" />
-                        </button>
-                        <Link className='btn border-0' >
-                          <i className="fa-solid fa-eye text-primary fa-lg" />
-                        </Link>
-                      </div>
-                    </td> */}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </section>
-
-        <div className='d-flex justify-content-center flex-wrap gap-2'>
-          {totalUser > limit ? Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-            <button
-              key={pageNum}
-              onClick={() => handlePageChange(pageNum)}
-              disabled={page === pageNum}
-              className='rounded border-1 btn'
-            >
-              {pageNum}
-            </button>
-          )) : null}
-        </div>
-      </Container>
-    </>
-  )
+  const customers = data.map((row) => {
+    if (typeof row?._id !== 'string' || !row._id) throw new Error('Invalid customer');
+    return {
+      id: row._id,
+      name: typeof row.name === 'string' ? row.name : '',
+      email: typeof row.email === 'string' ? row.email : '',
+      orders: Number.isSafeInteger(row.totalOrders) && row.totalOrders >= 0 ? row.totalOrders : null,
+    };
+  });
+  return { customers, totalUser, totalPages };
 }
 
-export default User
+function matches(customer, query) {
+  const term = query.trim().toLowerCase();
+  return customer.name.toLowerCase().includes(term) || customer.email.toLowerCase().includes(term);
+}
+
+export default function User() {
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [query, setQuery] = useState('');
+  const [result, setResult] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setResult(null);
+    setFailed(false);
+    axios.get(`${Url}/user/get`, { params: { page, limit }, signal, timeout: 20000 })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        const next = parsePage(data, page);
+        if (page > Math.max(1, next.totalPages)) {
+          setPage(Math.max(1, next.totalPages));
+          return;
+        }
+        setResult(next);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [page, refresh]);
+
+  const rows = result?.customers.filter((customer) => matches(customer, query)) || [];
+
+  return (
+    <>
+      <Helmet><title>Customers | Toynique Admin</title></Helmet>
+      <Container>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
+          <Typography variant="h4">Customers</Typography>
+          <Button variant="outlined" disabled={!result && !failed} onClick={() => setRefresh((value) => value + 1)}>
+            {failed ? 'Retry' : 'Refresh'}
+          </Button>
+        </Stack>
+        {failed && <Alert severity="error">Unable to load customers. Retry or sign in again.</Alert>}
+        {!result && !failed && <Typography role="status">Loading customers…</Typography>}
+        {result && (
+          <Stack spacing={2}>
+            <Typography>Total customers: {result.totalUser.toLocaleString('en-IN')}</Typography>
+            <TextField type="search" label="Search this page by name or email" size="small"
+              value={query} onChange={(event) => setQuery(event.target.value)} />
+            {rows.length === 0 ? (
+              <Alert severity="info">{result.totalUser ? 'No matches on this page.' : 'No customers registered.'}</Alert>
+            ) : (
+              <div className="table-responsive">
+                <table className="table table-striped align-middle">
+                  <thead><tr><th>Name</th><th>Email</th><th>Orders (all statuses)</th></tr></thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.name || '—'}</td>
+                        <td>{row.email || '—'}</td>
+                        <td>{row.orders ?? 'Unavailable'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {result.totalPages > 1 && (
+              <Pagination count={result.totalPages} page={page} siblingCount={0}
+                onChange={(_, next) => { setQuery(''); setPage(next); }} />
+            )}
+          </Stack>
+        )}
+      </Container>
+    </>
+  );
+}
