@@ -22,6 +22,7 @@ const Order = () => {
   const [startDate, setStartDate] = useState()
   const [endDate, setEndDate] = useState('')
   const [loading, setLoading] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
 
 
   const requestSequence = useRef(0)
@@ -60,7 +61,7 @@ const Order = () => {
     return () => {
       controller.abort()
     }
-  }, [currentOrderStatus, page, limit, startDate, endDate])
+  }, [currentOrderStatus, page, limit, startDate, endDate, refreshKey])
 
   const searchfunc = async (value) => {
     if (value.length > 0) {
@@ -79,10 +80,9 @@ const Order = () => {
     return new Date(date).toLocaleDateString('en-IN', options);
   }
   const fetchOrderData = () => {
-    // Filter changes are loaded by the single effect above.
-    // Kept as a refresh handler for the existing action buttons.
-    requestSequence.current += 1
-    setPage(currentPage => currentPage)
+    // Filter changes are loaded by the single effect above; this increments
+    // a refresh key for explicit refreshes and post-action reloads.
+    setRefreshKey(currentKey => currentKey + 1)
   }
   const confirmOrder = async (orderId) => {
 
