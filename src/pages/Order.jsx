@@ -2,7 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 // @mui
 import { Container, Stack, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import ClipLoader from "react-spinners/ClipLoader"; 
@@ -24,18 +24,43 @@ const Order = () => {
   const [loading, setLoading] = useState(false)
 
 
-  useEffect(() => {
-    fetchOrderData()
-  }, [currentOrderStatus, page, limit])
+  const requestSequence = useRef(0)
 
   useEffect(() => {
-    if (!startDate && !endDate) {
-      fetchOrderData()
+    // A half-entered date range is not a valid filter. Wait until both dates
+    // are selected; clearing both dates returns to the unfiltered list.
+    if (Boolean(startDate) !== Boolean(endDate)) return undefined
+
+    const requestId = ++requestSequence.current
+    const controller = new AbortController()
+
+    const loadOrders = async () => {
+      setLoading(true)
+      try {
+        const response = await axios.get(`${Url}/api/order/filterOrder`, {
+          params: { startDate, endDate, currentOrderStatus, page, limit },
+          signal: controller.signal
+        })
+        if (requestId !== requestSequence.current) return
+        if (response.status === 200) {
+          setOrderAllData(response.data.data)
+          setTotalOrder(response.data.totalOrder)
+          setTotalPages(response.data.totalPages)
+        }
+      } catch (error) {
+        if (error.code !== 'ERR_CANCELED' && requestId === requestSequence.current) {
+          console.error('Unable to load orders:', error?.response?.data?.message || error?.message || 'Request failed')
+        }
+      } finally {
+        if (requestId === requestSequence.current) setLoading(false)
+      }
     }
-    if (startDate && endDate) {
-      fetchOrderData()
+
+    loadOrders()
+    return () => {
+      controller.abort()
     }
-  }, [startDate, endDate])
+  }, [currentOrderStatus, page, limit, startDate, endDate])
 
   const searchfunc = async (value) => {
     if (value.length > 0) {
@@ -53,29 +78,11 @@ const Order = () => {
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
     return new Date(date).toLocaleDateString('en-IN', options);
   }
-  const fetchOrderData = async () => {
-    setLoading(true)
-    try {
-      const response = await axios.get(`${Url}/api/order/filterOrder`, {
-        params: {
-          startDate,
-          endDate,
-          currentOrderStatus,
-          page,
-          limit
-        }
-      })
-      if (response.status === 200) {
-        setOrderAllData(response.data.data)
-        setTotalOrder(response.data.totalOrder)
-        setPage(response.data.currentPage)
-        setTotalPages(response.data.totalPages)
-      }
-    } catch (error) {
-      console.error('Unable to load orders:', error?.response?.data?.message || error?.message || 'Request failed');
-    } finally {
-      setLoading(false);
-    }
+  const fetchOrderData = () => {
+    // Filter changes are loaded by the single effect above.
+    // Kept as a refresh handler for the existing action buttons.
+    requestSequence.current += 1
+    setPage(currentPage => currentPage)
   }
   const confirmOrder = async (orderId) => {
 
@@ -174,9 +181,8 @@ const Order = () => {
     });
   }
   const filterWithDate = (e) => {
-    e.preventDefault();
+    e.preventDefault()
     setPage(1)
-    fetchOrderData()
   }
   const removeDateFunc = async () => {
     setStartDate('')
