@@ -37,7 +37,7 @@ const OrderView = () => {
   useEffect(() => {
     orderFind()
     return () => {
-      requestSequence.current = requestSequence.current + 1
+      requestSequence.current += 1
     }
   }, [orderFind])
 
