@@ -1,3 +1,4 @@
+import { productIssue } from '../utils/productIssue';
 import React, { useState } from "react"
 import { Helmet } from 'react-helmet-async';
 import { Container } from "@mui/material";
@@ -18,6 +19,7 @@ import { productdata } from "../redux/slice/product";
 const AddProduct = () => {
 
 
+    const productAllData = useSelector(store => store.product.data)
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const categoryAllData = useSelector(store => store.category.data)
@@ -69,6 +71,7 @@ const AddProduct = () => {
                     const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
                     if (response.status === 200) {
                         const { preSignedUrl, key } = response?.data;
+                    if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                         const responseFileSave = await axios.put(preSignedUrl, file, {
                             onUploadProgress: (progressEvent) => {
                                 const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -90,7 +93,6 @@ const AddProduct = () => {
             if (uploadedFiles.length !== files.length) throw new Error("Incomplete image upload");
             setFormValue(current => ({ ...current, [name]: uploadedFiles }));
             setMultipleFileStatus(false);
-            setUploadStatus(true);
         } catch (error) {
             Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         } finally {
@@ -110,6 +112,7 @@ const AddProduct = () => {
                 const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type })
                 if (response.status === 200) {
                     const { preSignedUrl, key } = response?.data
+                    if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         onUploadProgress: (progressEvent) => {
                             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -141,12 +144,13 @@ const AddProduct = () => {
     const submit = async (e) => {
         e.preventDefault()
         if (loading || uploadLoading || multipleFileStatus) return
-        const { mrp, salePrice, discount, totalProduct, thumbnailImage, images } = formValue
-        const validNumber = value => String(value ?? '').trim() !== '' && Number.isFinite(Number(value))
-        if (![mrp, salePrice, discount, totalProduct].every(validNumber) ||
-            Number(mrp) <= 0 || Number(salePrice) <= 0 || Number(salePrice) > Number(mrp) ||
-            Number(discount) < 0 || Number(discount) > 100 ||
-            !Number.isSafeInteger(Number(totalProduct)) || Number(totalProduct) < 0) {
+        const issue = productIssue(formValue, productAllData)
+        if (issue) {
+            Swal.fire({ icon: 'error', text: issue })
+            return
+        }
+        const { totalProduct, thumbnailImage, images } = formValue
+        if (!/^\d+$/.test(String(totalProduct)) || !Number.isSafeInteger(Number(totalProduct))) {
             Swal.fire('Enter valid prices, discount and whole-number stock.')
             return
         }
@@ -158,7 +162,7 @@ const AddProduct = () => {
 
         // const { productName, height, width, depth, measurement, mrp, salePrice, discount, totalProduct, category, subcategory, sku, batch, shortDescription, replacement, altTag, character, subcharacter } = formValue
         if (descriptionValue ) {
-            const dataValue = { ...formValue, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
+            const dataValue = { ...formValue, sku: formValue.sku.trim(), "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
                 await axios.post(`${Url}/product/add`, dataValue).then((data) => {
                     Swal.fire({
@@ -192,7 +196,7 @@ const AddProduct = () => {
     return (
         <>
             <Helmet>
-                <title> Dashboard: Blog | Minimal UI </title>
+                <title>Add product | Toynique Admin</title>
             </Helmet>
 
 
@@ -254,19 +258,19 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="mrp" value={formValue.mrp} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="mrp" value={formValue.mrp} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="salePrice" value={formValue.salePrice} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="salePrice" value={formValue.salePrice} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Discount (%)</p>
-                                    <input type="number" name="discount" value={formValue.discount} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="discount" value={formValue.discount} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12">
