@@ -32,7 +32,7 @@ const Order = () => {
     // are selected; clearing both dates returns to the unfiltered list.
     if (Boolean(startDate) !== Boolean(endDate)) return undefined
 
-    const requestId = ++requestSequence.current
+    const requestId = requestSequence.current += 1
     const controller = new AbortController()
 
     const loadOrders = async () => {
