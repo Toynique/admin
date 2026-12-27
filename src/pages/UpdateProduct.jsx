@@ -17,6 +17,29 @@ import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
 import "../App.css"
 import { productdata } from "../redux/slice/product";
 
+function changeGallery(images, position, action, url) {
+    const index = Number(position)
+    if (!/^\d+$/.test(String(position)) || index > images.length) return null
+    const next = [...images]
+    if (action === 'remove') {
+        if (images.length <= 1 || !images[index]) return null
+        next.splice(index, 1)
+    } else {
+        if (!url || !['insert', 'replace'].includes(action)) return null
+        if (action === 'replace' && !images[index]) return null
+        next.splice(index, action === 'replace' ? 1 : 0, url)
+    }
+    return next
+}
+
+function samePhotos(original, latest) {
+    return Boolean(original && latest && original._id === latest._id &&
+        original.thumbnailImage === latest.thumbnailImage &&
+        Array.isArray(original.images) && Array.isArray(latest.images) &&
+        original.images.length === latest.images.length &&
+        original.images.every((value, index) => value === latest.images[index]))
+}
+
 const UpdateProduct = () => {
     const navigate = useNavigate()
     const dispatch = useDispatch()
@@ -31,6 +54,7 @@ const UpdateProduct = () => {
     const [otherValue, setOtherValue] = useState('');
     const [descriptionValue, setDescriptionValue] = useState("");
     const [loading, setLoading] = useState(false);
+    const [original, setOriginal] = useState(null)
     const [formValue, setFormValue] = useState({})
     const [modalShow, setModalShow] = useState(false);
 
@@ -80,7 +104,7 @@ const UpdateProduct = () => {
                     if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                         const responseFileSave = await axios.put(preSignedUrl, file, {
                             onUploadProgress: (progressEvent) => {
-                                const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                                const progress = progressEvent.total ? Math.round((progressEvent.loaded * 100) / progressEvent.total) : 0;
                                 setMultipleFileProgress(progress);
                             },
                         });
@@ -95,6 +119,7 @@ const UpdateProduct = () => {
                     }
                 }
             }, Promise.resolve());
+            if (uploadedFiles.length !== files.length) throw new Error('Incomplete upload')
             setFormValue(current => ({
                 ...current,
                 [name]: name === 'images'
@@ -116,6 +141,7 @@ const UpdateProduct = () => {
         const file = e.target.files[0]
         const name = e.target.name
         setUpdateImageValue(current => ({ ...current, imageLink: '' }))
+        setUpdateImageProgress(0)
         setUpdateImageLoading(true)
         
         
@@ -127,7 +153,7 @@ const UpdateProduct = () => {
                     if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         onUploadProgress: (progressEvent) => {
-                            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                            const progress = progressEvent.total ? Math.round((progressEvent.loaded * 100) / progressEvent.total) : 0;
                             setUpdateImageProgress(progress)
                         },
                     })
@@ -162,7 +188,7 @@ const UpdateProduct = () => {
                     if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         onUploadProgress: (progressEvent) => {
-                            const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                            const progress = progressEvent.total ? Math.round((progressEvent.loaded * 100) / progressEvent.total) : 0;
                             setProgressValue(progress)
                         },
                     })
@@ -201,6 +227,17 @@ const UpdateProduct = () => {
             const { totalProduct, remainingProduct, inventoryHistory, _id, __v, ...details } = formValue
             const dataValue = { ...details, sku: formValue.sku.trim(), "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
+                const catalogue = await axios.get(`${Url}/product`, { timeout: 20000 })
+                const latest = Array.isArray(catalogue.data) && catalogue.data.find(item => item._id === id)
+                if (!samePhotos(original, latest) || original.updatedAt !== latest.updatedAt) {
+                    setLoading(false)
+                    Swal.fire({ icon: 'warning', title: 'Save paused', text: 'The product changed or could not be verified. Copy your edits and reload before saving.' })
+                    return
+                }
+                if (samePhotos(original, formValue)) {
+                    delete dataValue.images
+                    delete dataValue.thumbnailImage
+                }
                 await axios.post(`${Url}/product/update/${id}`, dataValue).then((data) => {
                     Swal.fire({
                         position: 'top-end',
@@ -230,51 +267,28 @@ const UpdateProduct = () => {
         }
 
     }
-    const removeProductImgFunc = async (e, i, productId) => {
+    const removeProductImgFunc = async (i) => {
+        const images = changeGallery(formValue.images, i, 'remove')
+        if (!images) {
+            Swal.fire('Add another photo before removing the last one.')
+            return
+        }
+        const result = await Swal.fire({ title: 'Remove this photo?', text: 'The change takes effect when you save the product.', showCancelButton: true, confirmButtonText: 'Remove' })
+        if (result.isConfirmed) setFormValue(current => ({ ...current, images }))
+    }
+
+    const updateImageSubmit = (e) => {
         e.preventDefault()
-        const result = await Swal.fire({ title: "Are you sure?", text: "You won't be able to revert this!", icon: "warning", showCancelButton: true, confirmButtonColor: "#3085d6", cancelButtonColor: "#d33", confirmButtonText: "Yes, Remove it!" })
-        if (!result.isConfirmed) return
-        try {
-            const expectedImages = Array.isArray(formValue.images) ? [...formValue.images] : [];
-            if (!expectedImages[i]) throw new Error('The selected image is no longer available. Refresh the product and try again.');
-            const response = await axios.put(`${Url}/product/${productId}/remove-image/${i}`, { expectedImages })
-            if (response.status !== 200) throw new Error('Image removal was not confirmed by the server.')
-            setFormValue(current => ({ ...current, images: response.data?.product?.images || (Array.isArray(current.images) ? current.images.filter((_, index) => index !== i) : []) }))
-            dispatch(productdata())
-            await Swal.fire({ position: "top-end", icon: "success", title: "File removed successfully", showConfirmButton: false, timer: 1500 })
-        } catch (error) {
-            const message = error.response?.data?.message || (error.response?.status === 409 ? 'Images changed elsewhere. Refresh the product and try again.' : 'Unable to remove this image. Please retry.')
-            await Swal.fire({ icon: 'error', title: 'Image removal failed', text: message })
+        if (updateImageLoading || formValue._id !== id) return
+        const { position, action = 'insert', imageLink } = updateImageValue
+        const images = changeGallery(formValue.images, position, action, imageLink)
+        if (!images) {
+            Swal.fire('Choose a valid position and finish uploading the photo.')
+            return
         }
+        setFormValue(current => ({ ...current, images }))
+        closeModal()
     }
-    const updateImageSubmit = async (e) => {
-        e.preventDefault();
-        
-        if (!updateImageLoading && formValue._id === id && updateImageValue?.position !== undefined && updateImageValue?.position !== null && updateImageValue?.position !== '' && updateImageValue?.imageLink) {
-            try {
-                const response = await axios.put(`${Url}/product/${formValue._id}/add-image/${updateImageValue.position}`, updateImageValue)
-                
-                dispatch(productdata())
-                closeModal()
-                setUpdateImageValue({})
-                setUpdateImageProgress(0)
-                if (response.status === 200) {
-                    Swal.fire({
-                        position: 'top-end',
-                        icon: 'success',
-                        title: "Image Updated",
-                        showConfirmButton: false,
-                        timer: 1500
-                    })
-                }
-
-            } catch (error) {
-                Swal.fire({ icon: 'error', title: 'Product image update failed', text: error?.response?.data?.message || 'Please try again.' });
-            }
-        }
-
-    }
-
 
     const closeModal = () => {
         if (updateImageLoading) return
@@ -290,19 +304,17 @@ const UpdateProduct = () => {
 
 
 
-    const editDataFilter = async () => {
+    useEffect(() => {
         const response = productAllData.find(val => val._id === id)
-        if (response) {
+        if (response && !original) {
+            setOriginal(response)
             setFormValue({ ...response, ...response?.productSize, _id: response._id, images: Array.isArray(response.images) ? response.images : [] })
             setSpecificationValue(response.specification)
             setOtherValue(response.otherInfo)
             setDescriptionValue(response.description)
             setKeyValue(response.keyFeature)
         }
-    }
-    useEffect(() => {
-        editDataFilter()
-    }, [productAllData, id])
+    }, [productAllData, id, original])
     return (
         <>
             <Helmet>
@@ -350,6 +362,7 @@ const UpdateProduct = () => {
                                 <div className="col-lg-6 col-12 mb-4">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Product Images</p>
+                                        <small>Photo changes take effect when you save the product.</small>
                                         <input type="file" disabled={loading || uploadLoading || multipleFileStatus || updateImageLoading} name="images" multiple onChange={e => fileHandle(e)} className="form-control" />
                                         {totalfiles !== 0 &&
                                             <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
@@ -365,12 +378,12 @@ const UpdateProduct = () => {
                                             return (
                                                 <div className="position-relative" key={i}>
                                                     <img src={`${cv}`} alt="toynique" style={{ width: "70px" }} className="border rounded " />
-                                                    <button className="position-absolute top-0 start-100 translate-middle  text-danger cursor-pointer fw-bold  bg-danger text-white remove rounded-circle border " type="button" disabled={uploadLoading || multipleFileStatus || loading} onClick={(e) => removeProductImgFunc(e, i, formValue._id)}>x</button>
+                                                    <button className="position-absolute top-0 start-100 translate-middle  text-danger cursor-pointer fw-bold  bg-danger text-white remove rounded-circle border " type="button" disabled={uploadLoading || multipleFileStatus || loading} aria-label={`Remove photo ${i + 1}`} onClick={() => removeProductImgFunc(i)}>x</button>
                                                 </div>
                                             )
                                         })}
                                         <div className="border rounded" style={{ width: "70px" }} >
-                                            <button type="button" disabled={uploadLoading || multipleFileStatus || loading} onClick={openModal} className="m-0 p-0 border-0 d-block w-100">
+                                            <button type="button" disabled={uploadLoading || multipleFileStatus || loading} aria-label="Insert or replace a photo" onClick={openModal} className="m-0 p-0 border-0 d-block w-100">
                                                 <i className="fa-solid fa-plus fw-bold fs-1 w-100 text-add" />
                                             </button>
                                         </div>
@@ -550,7 +563,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 ">
                                     <div className="form-group text-end">
-                                        <button className="btn btn-primary " type="submit" disabled={loading || uploadLoading || multipleFileStatus || updateImageLoading || formValue._id !== id}>{loading ? "saving..." : "Post"}</button>
+                                        <button className="btn btn-primary " type="submit" disabled={loading || uploadLoading || multipleFileStatus || updateImageLoading || formValue._id !== id}>{loading ? "saving..." : "Save product"}</button>
                                     </div>
                                 </div>
                             </div>
@@ -576,23 +589,29 @@ const UpdateProduct = () => {
                                 <input type="file" disabled={loading || uploadLoading || multipleFileStatus || updateImageLoading} accept="image/*" name="imageLink" onChange={e=>updateImageHandle(e)} className="form-control" required/>
                                 <div className="d-flex justify-content-end gap-2 pt-2">
                                     {(updateImageProgress && updateImageProgress !== 100) ? <progress className="flex-grow-1" value={updateImageProgress} max="100" style={{ height: "5px" }} /> : null}
-                                    {updateImageProgress ? <small className="fs-10 text-success">{updateImageProgress !== 100 ? `${updateImageProgress} %` : 'success'} </small> : null} 
+                                    {updateImageProgress ? <small className="fs-10 text-success">{updateImageLoading ? `${updateImageProgress} %` : updateImageValue.imageLink ? 'Uploaded' : 'Upload incomplete'} </small> : null} 
                                 </div>
                             </div>
                             <div className="form-group mb-3">
-                                <p className="mb-1">Choose Image Position</p>
-                                <select name="position" className="form-select" onChange={e => setUpdateImageValue(current => ({ ...current, [e.target.name]: e.target.value }))} required >
+                                <p className="mb-1">Photo action</p>
+                                <select className="form-select mb-2" aria-label="Photo action" value={updateImageValue.action || 'insert'}
+                                    onChange={({ target: { value } }) => setUpdateImageValue(current => ({ ...current, action: value, position: '' }))}>
+                                    <option value="insert">Insert before position</option>
+                                    <option value="replace">Replace at position</option>
+                                </select>
+                                <p>Choose image position</p>
+                                <select name="position" className="form-select" value={updateImageValue.position ?? ''} onChange={({ target: { value } }) => setUpdateImageValue(current => ({ ...current, position: value }))} required >
                                     <option value="" disabled={updateImageValue.position}>Choose position</option>
                                     {formValue?.images?.map((imageValue, i) => {
                                         return (
                                             <option value={i} key={i}>{i + 1}</option>
                                         )
                                     })}
-                                    <option value={formValue?.images?.length} > At Last</option>
+                                    {updateImageValue.action !== 'replace' && <option value={formValue?.images?.length}>At end</option>}
                                 </select>
                             </div>
                             <div className="text-end">
-                                <button type="submit" className="btn btn-primary" disabled={updateImageLoading || !updateImageValue.imageLink || formValue._id !== id}>Update</button>
+                                <button type="submit" className="btn btn-primary" disabled={updateImageLoading || !updateImageValue.imageLink || formValue._id !== id}>Apply to draft</button>
                             </div>
                         </form>
                     </Modal.Body>
