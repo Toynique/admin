@@ -74,8 +74,9 @@ const Order = () => {
         setTotalPages(response.data.totalPages)
       }
     } catch (error) {
-      console.log(error);
-      console.log(error);
+      setLoading(false);
+      setOrderAllData([]);
+      Swal.fire('Orders unavailable', error.response?.data?.message || 'Please try again.', 'error');
     }
   }
   const confirmOrder = async (orderId) => {
@@ -101,7 +102,7 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
+          
           Swal.fire({
             position: 'top-end',
             icon: 'error',
@@ -140,11 +141,11 @@ const Order = () => {
           })
           fetchOrderData()
         } catch (error) {
-          console.log(error);
-          if (error.response.status === 401) {
+          
+          if (error.response?.status === 401) {
             Swal.fire({
-              title: "Order has been Cancelled",
-              text: "This Order has been Cancelled by Customer. Please don't Dispatch this Order.",
+              title: "Session expired",
+              text: "This Session expired by Customer. Please don't Dispatch this Order.",
               icon: "warning",
               showClass: {
                 popup: `
@@ -325,6 +326,7 @@ const Order = () => {
                 <th>Bill</th>
                 <th>Total Product</th>
                 <th>Order Date/Time</th>
+                <th>Payment</th>
                 <th>Order Status</th>
                 {currentOrderStatus === 'cancelled' &&
                   <th>Reason</th>
@@ -346,6 +348,7 @@ const Order = () => {
                       {formatTime(orderValue.createdAt)} <br />
                       {formatedDate(orderValue.createdAt)}
                     </td>
+                    <td>{orderValue.paymentReviewId ? 'Review payment' : orderValue.paymentType === 'cod' ? 'COD' : orderValue.paymentStatus}</td>
                     <td className={`text-capitalize ${orderStatusColor(orderValue.currentOrderStatus)}`}>{orderStatusMessage[orderValue.currentOrderStatus]}</td>
                     {currentOrderStatus === 'cancelled' &&
                       <td>{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>
@@ -355,12 +358,14 @@ const Order = () => {
                         <Link className='btn btn-success btn-sm ' to={`/dashboard/order/${orderValue._id}`}>Order Details</Link>
 
                         {
-                          orderValue.currentOrderStatus === 'confirmed' && (
+                          orderValue.currentOrderStatus === 'confirmed' && !orderValue.paymentReviewId &&
+                          (orderValue.paymentType === 'cod' || orderValue.paymentStatus === 'success') && (
                             <button className='btn btn-outline-success btn-sm' onClick={() => confirmOrder(orderValue._id)}>Accept Order</button>
                           )
                         }
                         {
-                          orderValue.currentOrderStatus === 'processing' && (
+                          orderValue.currentOrderStatus === 'processing' && !orderValue.paymentReviewId &&
+                          (orderValue.paymentType === 'cod' || orderValue.paymentStatus === 'success') && (
                             <button className='btn btn-outline-primary btn-sm' onClick={() => shipOrder(orderValue._id)}>Shipped</button>
                           )
                         }
@@ -406,3 +411,4 @@ const Order = () => {
 }
 
 export default Order
+

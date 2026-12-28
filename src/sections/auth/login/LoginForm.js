@@ -60,12 +60,12 @@ export default function LoginForm() {
           const token = e.data.token
           localStorage.setItem("token", token);
           localStorage.setItem("admin", admin);
-          navigate("/dashboard")
+          window.location.replace("/dashboard")
         })
       } catch (error) {
-        console.log(error);
+        
         setLoading(false)
-        if(error.response.status === 401) {
+        if(error.response?.status === 401) {
           setErrorMsg(error.response.data.message)
         }
       }
@@ -111,8 +111,8 @@ export default function LoginForm() {
       })
       setInfoMsg('A password reset link has been sent to your email. Please check your inbox to proceed.') 
     } catch (error) {
-      console.log(error);
-      if(error.response.status === 401) {
+      
+      if(error.response?.status === 401) {
         setInfoMsg(error.response.data.message)
       }
       setResetPasswordLoading(false)
@@ -168,3 +168,4 @@ export default function LoginForm() {
     </>
   );
 }
+

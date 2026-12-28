@@ -1,3 +1,5 @@
+import axios from 'axios';
+import { Url } from './url/url';
 import { BrowserRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { useEffect } from 'react';
@@ -22,6 +24,29 @@ import { orderdata } from './redux/slice/order';
 
 // ----------------------------------------------------------------------
 
+// Never forward staff credentials to upload destinations or other origins.
+const apiOrigin = new URL(Url).origin;
+axios.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  const target = new URL(axios.getUri(config), window.location.origin);
+  if (token && target.origin === apiOrigin && !target.pathname.startsWith('/admin/login')) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+axios.interceptors.response.use(response => response, error => {
+  const sent = error.config?.headers?.Authorization;
+  const token = localStorage.getItem('token');
+  if (token && sent === `Bearer ${token}` && [401, 403].includes(error.response?.status) &&
+      new URL(axios.getUri(error.config), window.location.origin).origin === apiOrigin) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('admin');
+    window.location.replace('/login');
+  }
+  return Promise.reject(error);
+});
+
 export default function App() {
   const dispatch = useDispatch()
   useEffect(()=>{
@@ -30,10 +55,10 @@ export default function App() {
     dispatch(characterdata()) 
     dispatch(subcharacterdata()) 
     dispatch(productdata()) 
-    dispatch(userdata()) 
+    if (localStorage.getItem("token")) dispatch(userdata()) 
     dispatch(blogdata()) 
     dispatch(bannerdata()) 
-    dispatch(orderdata()) 
+    if (localStorage.getItem("token")) dispatch(orderdata()) 
   }, []) 
   return (
     <>
@@ -49,3 +74,4 @@ export default function App() {
     </>
   );
 }
+

@@ -20,7 +20,7 @@ const OrderView = () => {
     if (odrId) {
       // const dt = orderAllData.find(val => val._id === odrId)  
       // console.log("order", dt);
-      const response = await axios.get(`${Url}/api/order/${odrId}`)
+      const response = await axios.get(`${Url}/api/order/admin/${odrId}`)
       setOrder(response.data)
       // if(dt){  
       //   setOrder(dt)  
@@ -67,6 +67,10 @@ const OrderView = () => {
                 <p > <span className='text-muted fw-bold'>Total Price</span>  : &#8377; {Number(order.totalproductPrice) - Number(order.offerDiscount) + Number(order.diliveryCharge)}</p>
                 <p > <span className='text-muted fw-bold'>Order Date</span> : {new Date(order.createdAt).toLocaleString()}</p>
                 <p > <span className='text-muted fw-bold'>Payment Type</span> : {order.paymentType === "cod" ? "Cash on delivery" : "Online"}</p>
+                 {order.paymentProvider === 'razorpay' && (
+                  <p>Razorpay {order.razorpayPaymentId || order.razorpayOrderId || 'awaiting payment'}</p>
+                )}
+                {order.paymentReviewId && <p role="alert">Payment needs review. Do not dispatch.</p>}
                 {order.paymentStatus &&
                   <p > <span className='text-muted fw-bold'>Payment Status </span>: {order.paymentStatus}</p>}
                 
