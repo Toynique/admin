@@ -6,6 +6,7 @@ import axios from 'axios';
 import { Url } from '../url/url';
 
 import { billLabel, inferredInr } from '../utils/orderBill';
+import { currentChannels } from '../utils/shipmentMessages';
 
 function matchesOrder(row, id) {
   return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
@@ -81,11 +82,26 @@ const OrderView = () => {
   if (loading) return <Container sx={{ py: 6 }}><Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading order details…</Typography></Stack></Container>
   if (error || !order) return <Container sx={{ py: 4 }}><Alert severity="error" sx={{ mb: 2 }}>{error || 'Order not found.'}</Alert><Stack direction="row" spacing={2}><Button variant="contained" onClick={orderFind}>Retry</Button><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Container>
 
+  const shipmentHistory = order.dispatchNotifications
+  const channels = currentChannels(shipmentHistory)
   const address = order.address || {}
   const countryCode = address.country?.code || ''
   return <>
     <Container sx={{ mb: 3 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack>
+      {shipmentHistory?.startedAt && (
+        <section aria-label="Shipment notifications" className="border rounded p-3 mb-3">
+          <Typography variant="h6">Shipment notifications</Typography>
+          {['email', 'whatsapp'].map(channel => (
+            <div key={channel}>
+              {channel === 'email' ? 'Email' : 'WhatsApp'} — {String(channels[channel] || 'unconfirmed')}
+              {shipmentHistory[channel]?.at && ` · ${formatDate(shipmentHistory[channel].at)} ${formatTime(shipmentHistory[channel].at)}`}
+            </div>
+          ))}
+          <small>Submitted means the provider accepted the message. Delivery is unconfirmed.</small>
+          <Button onClick={orderFind}>Refresh status</Button>
+        </section>
+      )}
       {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
       {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
       <div className="row">

@@ -1,3 +1,5 @@
+import { shipmentText, watchShipment } from './shipmentMessages'
+
 const conflictReasons = [
   'A cancelled order cannot be dispatched.',
   'Prepaid payment must be verified before this order can be fulfilled.',
@@ -19,7 +21,7 @@ function failureText(response, dispatch) {
     : `${cause} Check the order history before retrying.`
 }
 
-export default async function updateOrder(order, dispatch, send, dialog, refresh) {
+export default async function updateOrder(order, dispatch, send, dialog, refresh, tracking) {
   const orderId = order._id
   if (!Number.isSafeInteger(orderId) || orderId < 1 ||
       order.currentOrderStatus !== (dispatch ? 'processing' : 'confirmed')) {
@@ -66,15 +68,23 @@ export default async function updateOrder(order, dispatch, send, dialog, refresh
   }
   const channels = dispatch && response.data.notifications
   if (channels) {
-    const labels = { submitted: 'submitted', failed: 'failed', skipped: 'skipped', pending: 'pending' }
-    const describe = value => Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : 'unconfirmed'
-    const email = describe(channels.email)
-    const whatsapp = describe(channels.whatsapp)
-    await dialog({
-      icon: email === 'submitted' && whatsapp === 'submitted' ? 'success' : 'warning',
-      titleText: `Order #${orderId} marked as shipped`,
-      text: `Email ${email}. WhatsApp ${whatsapp}. The shipment is saved. Do not repeat dispatch.`,
-    })
+    let stop
+    try {
+      await dialog({
+        icon: 'success',
+        titleText: `Order #${orderId} marked as shipped`,
+        text: shipmentText(channels),
+        didOpen: () => {
+          if (tracking) {
+            stop = watchShipment(orderId, response.data.notificationStartedAt, channels, tracking.read,
+              next => tracking.display(shipmentText(next)))
+          }
+        },
+        willClose: () => stop?.(),
+      })
+    } finally {
+      stop?.()
+    }
     return
   }
   await dialog({

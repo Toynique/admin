@@ -124,7 +124,13 @@ const Order = () => {
     try {
       await updateOrder(order, dispatch,
         (endpoint, body) => axios.put(`${Url}/api/order/${endpoint}`, body, { timeout: 30000 }),
-        options => Swal.fire(options), fetchOrderData)
+        options => Swal.fire(options), fetchOrderData, {
+          read: async (id, signal) => {
+            const result = await axios.get(`${Url}/api/order/admin/${id}`, { signal, timeout: 5000 })
+            return result.data
+          },
+          display: text => Swal.update({ text }),
+        })
     } finally {
       actionLock.current = false
       setUpdating(false)
