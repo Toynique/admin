@@ -5,10 +5,10 @@ import { Container, Stack, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
-import updateOrder from '../utils/updateOrder';
 import ClipLoader from "react-spinners/ClipLoader"; 
 
 import { Url, orderStatusMessage } from '../url/url';
+import updateOrder from '../utils/updateOrder';
 
 import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
 
