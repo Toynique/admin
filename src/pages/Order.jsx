@@ -5,6 +5,7 @@ import { Container, Stack, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import updateOrder from '../utils/updateOrder';
 import ClipLoader from "react-spinners/ClipLoader"; 
 
 import { Url, orderStatusMessage } from '../url/url';
@@ -28,6 +29,8 @@ function pageTotals(rows) {
   })
   return totals
 }
+
+const statusLabels = { ...orderStatusMessage, processing: 'Ready to Ship', dispatched: 'Shipped' }
 
 const Order = () => {
   const [search, setSearch] = useState('')
@@ -112,99 +115,20 @@ const Order = () => {
     // a refresh key for explicit refreshes and post-action reloads.
     setRefreshKey(currentKey => currentKey + 1)
   }
-  const confirmOrder = async (orderId) => {
-
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, Accept Order"
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          const response = await axios.put(`${Url}/api/order/updateOrderStatus`, { orderId, status: 'processing' })
-          Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: 'Order Accepted',
-            showConfirmButton: false,
-            timer: 1500
-          })
-          fetchOrderData()
-        } catch (error) {
-          Swal.fire({
-            position: 'top-end',
-            icon: 'error',
-            title: "Something Went Wrong",
-            showConfirmButton: false,
-            timer: 1500
-          })
-          fetchOrderData()
-        }
-      }
-
-    });
-
-  }
-  const shipOrder = async (orderId) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, Dispatched Order"
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          const response = await axios.put(`${Url}/api/order/dispatch`, { orderId, status: 'dispatched' })
-          Swal.fire({
-            position: 'top-end',
-            icon: 'success',
-            title: 'Order shipped successfully',
-            showConfirmButton: false,
-            timer: 1500
-          })
-          fetchOrderData()
-        } catch (error) {
-          if (error.response?.status === 409) {
-            Swal.fire({
-              title: "Order cannot be dispatched",
-              text: error.response?.data?.message || "The order is cancelled or is not in a valid fulfilment state.",
-              icon: "warning",
-              showClass: {
-                popup: `
-                  animate__animated
-                  animate__fadeInUp
-                  animate__faster
-                `
-              },
-              hideClass: {
-                popup: `
-                  animate__animated
-                  animate__fadeOutDown
-                  animate__faster
-                `
-              }
-            });
-            fetchOrderData()
-            return
-          }
-          Swal.fire({
-            position: 'top-end',
-            icon: 'error',
-            title: "Something Went Wrong",
-            showConfirmButton: false,
-            timer: 1500
-          })
-          fetchOrderData()
-        }
-      }
-    });
+  const actionLock = useRef(false)
+  const [updating, setUpdating] = useState(false)
+  const changeOrder = async (order, dispatch) => {
+    if (actionLock.current) return
+    actionLock.current = true
+    setUpdating(true)
+    try {
+      await updateOrder(order, dispatch,
+        (endpoint, body) => axios.put(`${Url}/api/order/${endpoint}`, body, { timeout: 30000 }),
+        options => Swal.fire(options), fetchOrderData)
+    } finally {
+      actionLock.current = false
+      setUpdating(false)
+    }
   }
   const filterWithDate = (e) => {
     e.preventDefault()
@@ -298,7 +222,7 @@ const Order = () => {
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('all')} disabled={currentOrderStatus === "all"}>All</button>
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('pending')} disabled={currentOrderStatus === "pending"}>Pending</button>
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('confirmed')} disabled={currentOrderStatus === "confirmed"}>Confirmed Order</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('processing')} disabled={currentOrderStatus === "processing"}>Ready to ship</button>
+              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('processing')} disabled={currentOrderStatus === "processing"}>Ready to Ship</button>
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('dispatched')} disabled={currentOrderStatus === "dispatched"}>Shipped</button>
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('delivered')} disabled={currentOrderStatus === "delivered"}>Delivered</button>
               <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('cancelled')} disabled={currentOrderStatus === "cancelled"}>Cancelled</button>
@@ -307,7 +231,7 @@ const Order = () => {
               {/* <option value="all" >All</option>
                 <option value="pending">Pending</option>
                 <option value="confirmed">Confirmed Order</option>
-                <option value="processing">Ready to ship</option>
+                <option value="processing">Ready to Ship</option>
                 <option value="dispatched">Shipped</option>
                 <option value="delivered">Delivered</option>
                 <option value="cancelled">Cancelled</option> */}
@@ -332,7 +256,7 @@ const Order = () => {
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
                 <option value="confirmed">Confirmed Order</option>
-                <option value="processing">Ready to ship</option>
+                <option value="processing">Ready to Ship</option>
                 <option value="dispatched">Shipped</option>
                 <option value="delivered">Delivered</option>
                 <option value="cancelled">Cancelled</option>
@@ -385,7 +309,7 @@ const Order = () => {
                       {formatTime(orderValue.createdAt)} <br />
                       {formatedDate(orderValue.createdAt)}
                     </td>
-                    <td className={`text-capitalize ${orderStatusColor(orderValue.currentOrderStatus)}`}>{orderStatusMessage[orderValue.currentOrderStatus]}</td>
+                    <td className={`text-capitalize ${orderStatusColor(orderValue.currentOrderStatus)}`}>{statusLabels[orderValue.currentOrderStatus]}</td>
                     {currentOrderStatus === 'cancelled' &&
                       <td>{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>
                     }
@@ -395,15 +319,15 @@ const Order = () => {
 
                         {
                           orderValue.currentOrderStatus === 'confirmed' && (
-                            <button className='btn btn-outline-success btn-sm' onClick={() => confirmOrder(orderValue._id)}>Accept Order</button>
+                            <button className='btn btn-outline-success btn-sm' disabled={updating} onClick={() => changeOrder(orderValue, false)}>Accept Order</button>
                           )
                         }
                         {
                           orderValue.currentOrderStatus === 'processing' && (
-                            <button className='btn btn-outline-primary btn-sm' onClick={() => shipOrder(orderValue._id)}>Shipped</button>
+                            <button className='btn btn-outline-primary btn-sm' disabled={updating} onClick={() => changeOrder(orderValue, true)}>Mark as Shipped</button>
                           )
                         }
-                        {/* <button className='btn btn-outline-success btn-sm ' onClick={() => confirmOrder(orderValue._id)}>Confirm this order</button> */}
+
                       </div>
                     </td>
                   </tr>
