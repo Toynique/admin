@@ -64,6 +64,19 @@ export default async function updateOrder(order, dispatch, send, dialog, refresh
     })
     return
   }
+  const channels = dispatch && response.data.notifications
+  if (channels) {
+    const labels = { submitted: 'submitted', failed: 'failed', skipped: 'skipped', pending: 'pending' }
+    const describe = value => Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : 'unconfirmed'
+    const email = describe(channels.email)
+    const whatsapp = describe(channels.whatsapp)
+    await dialog({
+      icon: email === 'submitted' && whatsapp === 'submitted' ? 'success' : 'warning',
+      titleText: `Order #${orderId} marked as shipped`,
+      text: `Email ${email}. WhatsApp ${whatsapp}. The shipment is saved. Do not repeat dispatch.`,
+    })
+    return
+  }
   await dialog({
     icon: 'success',
     titleText: dispatch ? `Order #${orderId} marked as shipped` : `Order #${orderId} accepted`,
