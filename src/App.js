@@ -1,9 +1,9 @@
 import axios from 'axios';
-import { Url } from './url/url';
 import { BrowserRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { useEffect } from 'react';
 import {useDispatch} from 'react-redux'
+import { Url } from './url/url';
 // routes
 import Router from './routes';
 // theme
