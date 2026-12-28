@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import axios from 'axios';
 import { Url } from '../url/url';
 
-import { billLabel } from '../utils/orderBill';
+import { billLabel, inferredInr } from '../utils/orderBill';
 
 function matchesOrder(row, id) {
   return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
@@ -86,6 +86,7 @@ const OrderView = () => {
   return <>
     <Container sx={{ mb: 3 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack>
+      {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
       {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
       <div className="row">
         <div className="col-4"><h5>Order Details</h5><p><strong>User:</strong> {address.receiver || '—'}</p><p><strong>Total Price:</strong> {billLabel(order)}</p><p><strong>Order Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : '—'}</p><p><strong>Payment Type:</strong> {order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'}</p><p><strong>Payment Status:</strong> {order.paymentStatus || '—'}</p></div>

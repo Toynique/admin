@@ -9,10 +9,10 @@ import ClipLoader from "react-spinners/ClipLoader";
 
 import { Url, orderStatusMessage } from '../url/url';
 
-import { billLabel, formatAmount, orderPaise } from '../utils/orderBill';
+import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
 
 function pageTotals(rows) {
-  const totals = { prepaid: 0, cod: 0, excluded: 0 }
+  const totals = { prepaid: 0, cod: 0, excluded: 0, inferred: 0 }
   rows.forEach((order) => {
     const amount = orderPaise(order)
     const active = ['confirmed', 'processing', 'dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus)
@@ -22,7 +22,9 @@ function pageTotals(rows) {
       totals.cod += amount
     } else {
       totals.excluded += 1
+      return
     }
+    if (inferredInr(order)) totals.inferred += amount
   })
   return totals
 }
@@ -347,6 +349,7 @@ const Order = () => {
             <strong>Page {page} · {visibleOrders.length} visible orders</strong>
             <div>Successful prepaid orders: {formatAmount(totals.prepaid)}</div>
             <div>COD order value: {formatAmount(totals.cod)}</div>
+            {visibleOrders.some(inferredInr) && <div><small>* INR inferred from legacy checkout records. Included in the totals above: {formatAmount(totals.inferred)}.</small></div>}
             <small>Order values include delivery and discounts. They do not measure net collections.
               Excluded rows: {totals.excluded} (pending confirmation, cancelled, failed or unverified).</small>
           </div>
