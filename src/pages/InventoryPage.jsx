@@ -23,7 +23,11 @@ export default function InventoryPage() {
     setError('');
     try {
       const response = await axios.get(`${Url}/product`);
-      setProducts(Array.isArray(response.data) ? response.data : []);
+      if (!Array.isArray(response.data) || response.data.some((product) => !product?._id)) {
+        setError('The product list is incomplete. Refresh before adjusting stock.');
+        return;
+      }
+      setProducts(response.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load inventory. Please sign in again or retry.');
     } finally {
@@ -61,6 +65,7 @@ export default function InventoryPage() {
   };
 
   const saveAdjustment = async () => {
+    if (busy || loading || error || !selected) return;
     const amount = Number(quantity);
     if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(amount) || (mode === 'receive' && amount === 0)) {
       setAdjustmentError(mode === 'receive' ? 'Enter a whole number greater than zero.' : 'Enter a whole number, including 0 if stock is empty.');
@@ -86,7 +91,13 @@ export default function InventoryPage() {
       setReason('');
       await loadProducts();
     } catch (err) {
-      setAdjustmentError(err.response?.data?.message || 'Update could not be confirmed. Refresh and check stock before retrying.');
+      const status = err.response?.status;
+      if (status === 400 || status === 422) {
+        setAdjustmentError(err.response?.data?.message || 'Check the quantity and reason before saving.');
+        return;
+      }
+      setDialogOpen(false);
+      setError('Stock update could not be confirmed. Refresh and check the inventory history before entering another adjustment.');
     } finally {
       setBusy(false);
     }
