@@ -8,6 +8,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 
 
+import { productIssue } from '../utils/productIssue';
 import { Url, awsFileUrl } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
@@ -58,7 +59,7 @@ const EditProduct = () => {
 
      const formHandle = (e) => {
         const { name, value } = e.target;
-        setFormValue((current) => ({ ...current, [name]: value }));
+        setFormValue((current) => ({ ...current, [name]: value, ...(name === "character" ? { subcharacter: "" } : {}) }));
      };
 
     const resolveImageUrl = (value) => {
@@ -78,8 +79,13 @@ const EditProduct = () => {
 
     const submit = async (e) => {
         e.preventDefault();
-        if (loading) return;
-        if (!productName.trim() || mrp === '' || salePrice === '' || !subCategory.trim() || !sku.trim() || !batch.trim() || !category.trim() || !descriptionValue.trim() || !height || !width || !depth || !measurement || !shortDescription.trim() || (!oldThumbnailImage && !thumbnailImage) || (!Array.isArray(oldImages) && !(images && images.length)) || !formValue.character || !formValue.subcharacter) {
+        if (loading || formValue._id !== id) return;
+        const issue = productIssue({ mrp, salePrice, discount, sku }, productAllData, id);
+        if (issue) {
+            Swal.fire({ icon: 'error', text: issue });
+            return;
+        }
+        if (!productName.trim() || mrp === '' || salePrice === '' || !subCategory.trim() || !sku.trim() || !batch.trim() || !category.trim() || !descriptionValue.trim() || !height || !width || !depth || !measurement || !shortDescription.trim() || (!oldThumbnailImage && !thumbnailImage) || (!oldImages.length && !(images && images.length)) || !formValue.character || !formValue.subcharacter) {
             Swal.fire('Please complete all required product fields.');
             return;
         }
@@ -88,7 +94,7 @@ const EditProduct = () => {
             const nextThumbnail = thumbnailImage ? await uploadProductImage(thumbnailImage) : oldThumbnailImage;
             const newlyUploadedImages = images && images.length ? await Promise.all(images.map(uploadProductImage)) : [];
             const payload = {
-                productName: productName.trim(), mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
+                productName: productName.trim(), slug: slug.trim(), mrp: Number(mrp), salePrice: Number(salePrice), discount: Number(discount),
                 category, subcategory: subCategory, sku: sku.trim(), batch: batch.trim(),
                 keyFeature: keyvalue, specification: specificationvalue, otherInfo: otherValue, description: descriptionValue,
                 height, width, depth, measurement, shortDescription: shortDescription.trim(), replacement,
@@ -107,32 +113,32 @@ const EditProduct = () => {
         }
     };
     const editDataFilter = async()=>{
-        const dt = await productAllData.find(val => val._id === id)  
+        const dt = productAllData.find(val => val._id === id)  
         if(dt){ 
         setFormValue(dt)
         setSpecificationValue(dt.specification)
         setOtherValue(dt.otherInfo)
-        setDescriptionValue(dt.description)
+        setDescriptionValue(String(dt.description ?? ''))
         setKeyValue(dt.keyFeature)
-        setProductName(dt.productName)
+        setProductName(String(dt.productName ?? ''))
         setMrp(dt.mrp)
         setSalePrice(dt.salePrice)
         setDiscount(dt.discount) 
         setTotalProduct(dt.totalProduct)
         setSubCategory(dt.subcategory || dt.subCategory || '')
-        setSku(dt.sku)
-        setBatch(dt.batch) 
+        setSku(String(dt.sku ?? ''))
+        setBatch(String(dt.batch ?? '')) 
         setOldThumbnailImage(dt.thumbnailImage) 
-        setOldImages(dt.images)
-        setCategory(dt.category)
+        setOldImages(Array.isArray(dt.images) ? dt.images : [])
+        setCategory(String(dt.category ?? ''))
         setOldCategory(dt.category)
         setReplacement(dt.replacement)
-        setHeight(dt.productSize.height)
-        setWidth(dt.productSize.width)
-        setDepth(dt.productSize.depth)
-        setMeasurement(dt.productSize.measurement) 
-        setShortDescription(dt.shortDescription) 
-        setSlug(dt.slug)   
+        setHeight(dt.productSize?.height)
+        setWidth(dt.productSize?.width)
+        setDepth(dt.productSize?.depth)
+        setMeasurement(dt.productSize?.measurement) 
+        setShortDescription(String(dt.shortDescription ?? '')) 
+        setSlug(String(dt.slug ?? ''))   
         setType(dt.type)   
         }
     }
@@ -145,7 +151,7 @@ const EditProduct = () => {
     }
     useEffect(()=>{
         editDataFilter() 
-    }, [productAllData])
+    }, [productAllData, id])
   return (
     <>
     <Helmet>
@@ -213,19 +219,19 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm"/>)</p>
-                                <input type="number" value={mrp} name="mrp" onChange={e=>setMrp(e.target.value)}  className="form-control"/>
+                                <input type="number" step="0.01" min="0" value={mrp} name="mrp" onChange={e=>setMrp(e.target.value)}  className="form-control"/>
                             </div>
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm"/>)</p>
-                                <input type="number" value={salePrice} name="salePrice" onChange={e=>setSalePrice(e.target.value)}  className="form-control"/>
+                                <input type="number" step="0.01" min="0" value={salePrice} name="salePrice" onChange={e=>setSalePrice(e.target.value)}  className="form-control"/>
                             </div>
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Discount (%)</p>
-                                <input type="number" value={discount} name="discount" onChange={e=>setDiscount(e.target.value)} className="form-control" />
+                                <input type="number" step="0.01" min="0" value={discount} name="discount" onChange={e=>setDiscount(e.target.value)} className="form-control" />
                             </div>
                         </div>
                         <div className="col-lg-6 col-12">
@@ -270,7 +276,7 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Category</p>
-                                <select name="category"   onChange={e=>setCategory(e.target.value)} id="" className="form-select">
+                                <select name="category"   value={category} onChange={e=>{ setCategory(e.target.value); setSubCategory("") }} id="" className="form-select">
                                     <option defaultValue={category} >{category}</option>
                                     {categoryAllData.map((cv, i)=>{
                                         return(
@@ -283,10 +289,8 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Category</p>
-                                <select name="subCategory" onChange={e=>setSubCategory(e.target.value)} id="" className="form-select">
-                                {(oldCategory === category)? 
-                                <option value={subCategory} selected >{subCategory}</option> :
-                                <option  selected>Select Subcategory</option> }
+                                <select name="subCategory" value={subCategory} onChange={e=>setSubCategory(e.target.value)} required className="form-select">
+                                <option value="">Select subcategory</option>
                                 {category ? 
                                 <>
                                 {subcategoryAllData.filter(val => val.category === category).map((value, i)=>{
@@ -316,6 +320,7 @@ const EditProduct = () => {
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Character</p>
                                 <select name="subcharacter" value={formValue.subcharacter || ''} onChange={e=>formHandle(e)} id="" className="form-select" required> 
+                                <option value="">Select subcharacter</option>
                                 {formValue.character && subcharacterAllData.filter(val => val.character === formValue.character).map((value, i)=>{
                                     return(
                                         <option value={value.subcharacter} key={i}>{value.subcharacter}</option>
@@ -389,7 +394,7 @@ const EditProduct = () => {
                         </div>
                         <div className="col-12 ">
                             <div className="form-group text-end">
-                                <button className="btn btn-primary " type="submit" disabled={loading}>{loading ? "saving..." : "Post"}</button>
+                                <button className="btn btn-primary " type="submit" disabled={loading || formValue._id !== id}>{loading ? "saving..." : "Post"}</button>
                             </div>
                         </div>
                     </div>
@@ -401,4 +406,16 @@ const EditProduct = () => {
   )
 }
 
-export default EditProduct
+export default function ProductEditorRoute() {
+    const { id } = useParams()
+    const dispatch = useDispatch()
+    const { data, isLoading, isError } = useSelector(state => state.product)
+    const exists = data.some(item => item._id === id)
+    if (!exists || isError) {
+        return <Container>
+            <p role="status">{isLoading ? 'Loading catalogue…' : isError ? 'Catalogue unavailable.' : 'Product not found.'}</p>
+            <button type="button" disabled={isLoading} onClick={() => dispatch(productdata())}>Refresh</button>
+        </Container>
+    }
+    return <EditProduct key={id} />
+}

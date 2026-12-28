@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 
+import { productIssue } from '../utils/productIssue';
 import { Url, awsFileUrl } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
@@ -18,6 +19,7 @@ import { productdata } from "../redux/slice/product";
 const AddProduct = () => {
 
 
+    const productAllData = useSelector(store => store.product.data)
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const categoryAllData = useSelector(store => store.category.data)
@@ -45,12 +47,19 @@ const AddProduct = () => {
     const formHandle = (e) => {
         const name = e.target.name
         const value = e.target.value 
-        setFormValue({ ...formValue, [name]: value })
+        setFormValue(current => ({
+            ...current,
+            [name]: value,
+            ...(name === 'category' ? { subcategory: '' } : {}),
+            ...(name === 'character' ? { subcharacter: '' } : {})
+        }))
     } 
     const fileHandle = async (e) => {
         const files = e.target.files;
         const name = e.target.name;
+        if (!files?.length || uploadLoading || multipleFileStatus || loading) return;
         const uploadedFiles = [];
+        setFormValue(current => ({ ...current, [name]: [] }));
         setTotalFiles(files?.length);
         setTotalUpload(0);
         setMultipleFileProgress(0);
@@ -62,6 +71,7 @@ const AddProduct = () => {
                     const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
                     if (response.status === 200) {
                         const { preSignedUrl, key } = response?.data;
+                    if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                         const responseFileSave = await axios.put(preSignedUrl, file, {
                             onUploadProgress: (progressEvent) => {
                                 const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -80,9 +90,9 @@ const AddProduct = () => {
                 }
             }, Promise.resolve());
 
-            setFormValue({ ...formValue, [name]: uploadedFiles });
+            if (uploadedFiles.length !== files.length) throw new Error("Incomplete image upload");
+            setFormValue(current => ({ ...current, [name]: uploadedFiles }));
             setMultipleFileStatus(false);
-            setUploadStatus(true);
         } catch (error) {
             Swal.fire({ icon: 'error', title: 'Product image upload failed', text: error?.response?.data?.message || 'Please try again.' });
         } finally {
@@ -93,12 +103,16 @@ const AddProduct = () => {
     const thumbnailHandle = async (e) => {
         const file = e.target.files[0]
         const name = e.target.name
+        if (!file || uploadLoading || multipleFileStatus || loading) return
+        setFormValue(current => ({ ...current, [name]: "" }))
+        setUploadStatus(false)
         setUploadLoading(true)
         try {
             if (file) {
                 const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type })
                 if (response.status === 200) {
                     const { preSignedUrl, key } = response?.data
+                    if (!preSignedUrl || !key) throw new Error('Incomplete upload response')
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         onUploadProgress: (progressEvent) => {
                             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -107,7 +121,7 @@ const AddProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(current => ({ ...current, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -129,11 +143,26 @@ const AddProduct = () => {
     }
     const submit = async (e) => {
         e.preventDefault()
+        if (loading || uploadLoading || multipleFileStatus) return
+        const issue = productIssue(formValue, productAllData)
+        if (issue) {
+            Swal.fire({ icon: 'error', text: issue })
+            return
+        }
+        const { totalProduct, thumbnailImage, images } = formValue
+        if (!/^\d+$/.test(String(totalProduct)) || !Number.isSafeInteger(Number(totalProduct))) {
+            Swal.fire('Enter valid prices, discount and whole-number stock.')
+            return
+        }
+        if (!thumbnailImage || !Array.isArray(images) || !images.length) {
+            Swal.fire('Complete the thumbnail and product image uploads first.')
+            return
+        }
         setLoading(true)
 
         // const { productName, height, width, depth, measurement, mrp, salePrice, discount, totalProduct, category, subcategory, sku, batch, shortDescription, replacement, altTag, character, subcharacter } = formValue
         if (descriptionValue ) {
-            const dataValue = { ...formValue, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
+            const dataValue = { ...formValue, sku: formValue.sku.trim(), "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
                 await axios.post(`${Url}/product/add`, dataValue).then((data) => {
                     Swal.fire({
@@ -151,7 +180,7 @@ const AddProduct = () => {
                 Swal.fire({
                     position: 'top-end',
                     icon: 'error',
-                    title: "Something Went Wrong",
+                    title: error?.response?.data?.message || "Product creation failed",
                     showConfirmButton: false,
                     timer: 1500
                 })
@@ -167,7 +196,7 @@ const AddProduct = () => {
     return (
         <>
             <Helmet>
-                <title> Dashboard: Blog | Minimal UI </title>
+                <title>Add product | Toynique Admin</title>
             </Helmet>
 
 
@@ -200,7 +229,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
-                                    <input type="file" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    <input type="file" disabled={loading || uploadLoading || multipleFileStatus} accept="image/jpeg,image/png,image/webp" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -213,7 +242,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" disabled={loading || uploadLoading || multipleFileStatus} accept="image/jpeg,image/png,image/webp" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
@@ -229,19 +258,19 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="mrp" value={formValue.mrp} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="mrp" value={formValue.mrp} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="salePrice" value={formValue.salePrice} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="salePrice" value={formValue.salePrice} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Discount (%)</p>
-                                    <input type="number" name="discount" value={formValue.discount} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" step="0.01" min="0" name="discount" value={formValue.discount} onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12">
@@ -389,7 +418,7 @@ const AddProduct = () => {
                             </div>
                             <div className="col-12 ">
                                 <div className="form-group text-end">
-                                    <button className="btn btn-primary" type="submit" disabled={loading}  >
+                                    <button className="btn btn-primary" type="submit" disabled={loading || uploadLoading || multipleFileStatus}  >
                                         {loading ? "Saving..." : "Post"}
                                     </button>
                                 </div>

@@ -1,98 +1,79 @@
-import React, { useEffect, useState }  from "react";
-import ReactHtmlParser from 'html-react-parser';
-// import parse from 'html-react-parser';
-import { Helmet } from 'react-helmet-async'; 
-import { useSelector, useDispatch } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
-import { Url } from "../url/url";
- 
+import { Helmet } from 'react-helmet-async';
+import { useSelector, useDispatch } from 'react-redux';
+import { Link, useParams } from 'react-router-dom';
+import { Alert, Button, Container, Stack, Typography } from '@mui/material';
+import { productdata } from '../redux/slice/product';
 
-// ----------------------------------------------------------------------
-
-const ViewProduct = ()=>{
-    const productAllData = useSelector(store => store.product.data)  
-    const {id} = useParams()
-    const [productData, setProductData] = useState()
-
-
-    const editDataFilter = async()=>{
-        const dt = await productAllData.find(val => val._id === id)  
-        if(dt){ 
-            setProductData(dt) 
-        }
-    }
-
-    useEffect(()=>{
-        editDataFilter() 
-    }, [productAllData])
-  return (
-    <>
-      <Helmet>
-        <title> Toynique </title>
-      </Helmet>  
-      <h5 className="mb-3">{productData && productData.productName}</h5>
-      <div className="row">
-        <div className="col-lg-6 mb-3">
-          <div className="row">
-            <div className="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-              <div>
-                <img src={`${productData && productData.thumbnailImage}`} alt="toynique" className="border rounded w-100 img-fluid" />
-              </div>
-            </div>
-            
-              {productData && productData.images.map((cv, i)=>{
-                return (
-                  <div className="col-lg-4 col-md-4 col-sm-6 col-12 mb-3" key={i}>
-                    <div>
-                    <img src={`${cv}`} alt="toynique" className="border rounded w-100 img-fluid" />
-                    </div>
-                  </div>
-                )
-              })} 
-          </div>
-        </div>
-        <div className="col-lg-6 mb-3">
-          <p>{productData && productData.slug}</p>
-          <p>{productData && productData.shortDescription}</p>
-          <div className="mb-2">
-            <table className="table ">
-              <thead>
-                <tr>
-                  <th>MRP</th>
-                  <th>Sale Price </th>
-                  <th>Discount (%)</th> 
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{productData && productData.mrp}</td>
-                  <td>{productData && productData.salePrice}</td>
-                  <td>{productData && productData.discount}</td> 
-                </tr>
-              </tbody>
-            </table> 
-          </div>
-          <p><span className="fw-bold">Category</span> :- <span>{productData && productData.category}</span></p> 
-          <p><span className="fw-bold">SubCategory</span> :- <span>{productData && productData.subcategory}</span></p> 
-          <p><span className="fw-bold">Total Product</span> :- <span>{productData && productData.totalProduct}</span></p> 
-          <p><span className="fw-bold">Product Size</span> :- <span>{productData && productData.productSize.height}</span> * <span>{productData && productData.productSize.height}</span> * <span>{productData && productData.productSize.height}</span> (<span>{productData && productData.productSize.measurement}</span>)</p> 
-          <p><span className="fw-bold">Replacement (Days)</span> :- <span>{productData && productData.replacement}</span></p> 
-          <p><span className="fw-bold">Batch No.</span> :- <span>{productData && productData.batch}</span></p> 
-          <p><span className="fw-bold">Sku No.</span> :- <span>{productData && productData.sku}</span></p> 
-
-
-        </div>
-      </div>
-      <h3>Description</h3>
-      <p>{productData && ReactHtmlParser(productData.description)}</p>
-      <h3>key features</h3>
-      <p>{productData &&  ReactHtmlParser(productData.keyFeature)}</p>
-      <h3>Specification</h3>
-      <p>{productData &&  ReactHtmlParser(productData.specification)}</p>
-      <h3>Other Info</h3>
-      <p>{productData && ReactHtmlParser(productData.otherInfo)}</p>
-    </>
-  );
+function display(value) {
+  return typeof value === 'string' && value.trim() ? value : Number.isFinite(value) ? String(value) : 'Unavailable';
 }
 
-export default  ViewProduct
+function imageUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function ViewProduct() {
+  const { id } = useParams();
+  const dispatch = useDispatch();
+  const { data, isLoading, isError } = useSelector((state) => state.product);
+  const product = data.find((item) => item._id === id);
+  const images = product ? [product.thumbnailImage, ...(Array.isArray(product.images) ? product.images : [])]
+    .map(imageUrl).filter(Boolean) : [];
+  const fields = product ? [
+    ['MRP', product.mrp], ['Sale price', product.salePrice], ['Discount (%)', product.discount],
+    ['Category', product.category], ['Subcategory', product.subcategory], ['Character', product.character],
+    ['Subcharacter', product.subcharacter], ['Total stock', product.totalProduct],
+    ['Available stock', Number.isSafeInteger(product.remainingProduct) && product.remainingProduct >= 0 ? product.remainingProduct : null],
+    ['Height', product.productSize?.height], ['Width', product.productSize?.width],
+    ['Depth', product.productSize?.depth], ['Measurement', product.productSize?.measurement],
+    ['Replacement (days)', product.replacement], ['Batch', product.batch], ['SKU', product.sku],
+    ['Slug', product.slug],
+  ] : [];
+
+  return (
+    <Container>
+      <Helmet><title>Product details | Toynique Admin</title></Helmet>
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={2}>
+          <Button component={Link} to="/dashboard/products">Back to products</Button>
+          <Button disabled={isLoading} onClick={() => dispatch(productdata())}>Refresh</Button>
+        </Stack>
+        {isLoading ? <Typography role="status">Loading product…</Typography> :
+          isError ? <Alert severity="error">Catalogue unavailable. Refresh to retry.</Alert> :
+          !product ? <Alert severity="warning">Product not found in the loaded catalogue. Refresh to check again.</Alert> : (
+            <>
+              <Typography variant="h4">{display(product.productName)}</Typography>
+              <Typography>{display(product.shortDescription)}</Typography>
+              <div className="row">
+                {Array.from(new Set(images)).map((url) => (
+                  <div className="col-6 col-md-3 mb-3" key={url}>
+                    <img src={url} alt={display(product.altTag || product.productName)} loading="lazy"
+                      referrerPolicy="no-referrer" className="border rounded w-100 img-fluid" />
+                  </div>
+                ))}
+                {!images.length && <Typography color="text.secondary">No valid product images available.</Typography>}
+              </div>
+              <div className="table-responsive">
+                <table className="table"><tbody>
+                  {fields.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{display(value)}</td></tr>)}
+                </tbody></table>
+              </div>
+              {[['Description', product.description], ['Key features', product.keyFeature],
+                ['Specification', product.specification], ['Other information', product.otherInfo]].map(([label, value]) => (
+                <div key={label}>
+                  <Typography variant="h6">{label}</Typography>
+                  <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{display(value)}</Typography>
+                </div>
+              ))}
+            </>
+          )}
+      </Stack>
+    </Container>
+  );
+}

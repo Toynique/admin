@@ -15,14 +15,19 @@ export default function InventoryPage() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedDetail, setSelectedDetail] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [adjustmentError, setAdjustmentError] = useState('');
 
   const loadProducts = async () => {
     setLoading(true);
     setError('');
     try {
       const response = await axios.get(`${Url}/product`);
-      setProducts(Array.isArray(response.data) ? response.data : []);
+      if (!Array.isArray(response.data) || response.data.some((product) => !product?._id)) {
+        setError('The product list is incomplete. Refresh before adjusting stock.');
+        return;
+      }
+      setProducts(response.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load inventory. Please sign in again or retry.');
     } finally {
@@ -33,12 +38,12 @@ export default function InventoryPage() {
 
   const selected = products.find((p) => String(p._id) === String(selectedId));
   useEffect(() => {
-    setSelectedDetail(null);
+    setHistory(null);
     let active = true;
     if (selectedId) {
       axios.get(`${Url}/product/inventory/${selectedId}`)
-        .then((response) => { if (active) setSelectedDetail(response.data); })
-        .catch(() => { if (active) setSelectedDetail(null); });
+        .then((response) => { if (active) setHistory({ id: selectedId, entries: response.data?.inventoryHistory }); })
+        .catch(() => { if (active) setHistory({ id: selectedId, entries: null }); });
     }
     return () => { active = false; };
   }, [selectedId, products]);
@@ -55,21 +60,23 @@ export default function InventoryPage() {
     setQuantity('');
     setReason('');
     setNotice('');
+    setAdjustmentError('');
     setDialogOpen(true);
   };
 
   const saveAdjustment = async () => {
+    if (busy || loading || error || !selected) return;
     const amount = Number(quantity);
-    if (!Number.isSafeInteger(amount) || amount < 0 || (mode === 'receive' && amount === 0)) {
-      setNotice('Enter a valid whole-number quantity.');
+    if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(amount) || (mode === 'receive' && amount === 0)) {
+      setAdjustmentError(mode === 'receive' ? 'Enter a whole number greater than zero.' : 'Enter a whole number, including 0 if stock is empty.');
       return;
     }
     if (reason.trim().length < 5) {
-      setNotice('Please enter a reason of at least 5 characters.');
+      setAdjustmentError('Please enter a reason of at least 5 characters.');
       return;
     }
     setBusy(true);
-    setNotice('');
+    setAdjustmentError('');
     try {
       const endpoint = mode === 'reconcile'
         ? `${Url}/product/inventory/${selected._id}/reconcile`
@@ -84,7 +91,13 @@ export default function InventoryPage() {
       setReason('');
       await loadProducts();
     } catch (err) {
-      setNotice(err.response?.data?.message || 'Inventory update failed. Refresh and try again.');
+      const status = err.response?.status;
+      if (status === 400 || status === 422) {
+        setAdjustmentError(err.response?.data?.message || 'Check the quantity and reason before saving.');
+        return;
+      }
+      setDialogOpen(false);
+      setError('Stock update could not be confirmed. Refresh and check the inventory history before entering another adjustment.');
     } finally {
       setBusy(false);
     }
@@ -95,7 +108,7 @@ export default function InventoryPage() {
     <Container maxWidth="xl">
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={3}>
         <Box><Typography variant="h4">Inventory</Typography><Typography variant="body2" color="text.secondary">Available stock, opening-balance reconciliation and incoming stock.</Typography></Box>
-        <Button variant="contained" onClick={loadProducts} disabled={loading}>Refresh</Button>
+        <Button variant="contained" onClick={loadProducts} disabled={loading || busy}>Refresh</Button>
       </Stack>
       {notice && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -111,7 +124,7 @@ export default function InventoryPage() {
               return <TableRow key={p._id} hover selected={String(selectedId) === String(p._id)} onClick={() => setSelectedId(p._id)} sx={{ cursor: 'pointer' }}>
                 <TableCell sx={{ minWidth: 180 }}>{p.productName}</TableCell><TableCell>{p.sku || '—'}</TableCell><TableCell align="right">{Number.isSafeInteger(p.totalProduct) ? p.totalProduct : '—'}</TableCell><TableCell align="right">{verified ? p.remainingProduct : 'Unverified'}</TableCell>
                 <TableCell>{verified ? <Chip size="small" color={p.remainingProduct <= 5 ? 'warning' : 'success'} label={p.remainingProduct <= 5 ? 'Low stock' : 'Verified'} /> : <Chip size="small" color="warning" label="Reconcile" />}</TableCell>
-                <TableCell align="right"><Button size="small" onClick={(e) => { e.stopPropagation(); openAdjustment(p); }}>{verified ? 'Receive stock' : 'Set opening balance'}</Button></TableCell>
+                <TableCell align="right"><Button size="small" disabled={busy || loading || Boolean(error)} onClick={(e) => { e.stopPropagation(); openAdjustment(p); }}>{verified ? 'Receive stock' : 'Set opening balance'}</Button></TableCell>
               </TableRow>;
             })}{!products.length && <TableRow><TableCell colSpan={6} align="center">No products found.</TableCell></TableRow>}</TableBody>
           </Table>
@@ -120,8 +133,11 @@ export default function InventoryPage() {
       <Card><CardContent>
         <Typography variant="h6">Inventory history</Typography>
         <Typography variant="body2" color="text.secondary" mb={2}>Select a product above to inspect its recorded adjustments.</Typography>
-        {!selected ? <Alert severity="info">Select a product to view its history.</Alert> : !(selectedDetail?.inventoryHistory || []).length ? <Alert severity="info">No adjustments recorded for this product.</Alert> : (selectedDetail?.inventoryHistory || []).slice().reverse().map((entry) => <Box key={entry._id || entry.createdAt} py={1.5}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}><Box><Typography fontWeight={600}>{entry.action === 'opening_balance' ? 'Opening balance' : 'Stock received'} · {entry.quantity} units</Typography><Typography variant="body2" color="text.secondary">{entry.reason}</Typography><Typography variant="caption" color="text.secondary">Admin: {entry.adminId} · {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : 'Date unavailable'}</Typography></Box><Typography variant="body2">Available: {entry.previousAvailable ?? 'Unverified'} → {entry.newAvailable}</Typography></Stack><Divider sx={{ mt: 1.5 }} />
+        {!selected ? <Alert severity="info">Select a product to view its history.</Alert> :
+          history?.id !== selectedId ? <Alert severity="info">Loading inventory history…</Alert> :
+          !Array.isArray(history.entries) ? <Alert severity="error">Inventory history unavailable. Refresh to retry.</Alert> :
+          !history.entries.length ? <Alert severity="info">No adjustments recorded for this product.</Alert> : history.entries.slice().reverse().map((entry) => <Box key={entry._id || entry.createdAt} py={1.5}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}><Box><Typography fontWeight={600}>{({ opening_balance: 'Opening balance', stock_received: 'Stock received', stock_reserved: 'Stock reserved', stock_released: 'Reserved stock released', stock_committed: 'Reserved stock committed' })[entry.action] || 'Inventory event'} · {entry.quantity} units</Typography><Typography variant="body2" color="text.secondary">{entry.reason}</Typography><Typography variant="caption" color="text.secondary">{entry.adminId && entry.adminId !== 'system' ? `Admin: ${entry.adminId}` : 'Automated order event'}{entry.orderId ? ` · Order: ${entry.orderId}` : ''} · {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : 'Date unavailable'}</Typography></Box><Typography variant="body2">Available: {entry.previousAvailable ?? 'Unverified'} → {entry.newAvailable}</Typography></Stack><Divider sx={{ mt: 1.5 }} />
         </Box>)}
       </CardContent></Card>
     </Container>
@@ -130,10 +146,11 @@ export default function InventoryPage() {
       <DialogContent>
         <Typography variant="body2" color="text.secondary" mb={2}>{selected?.productName}</Typography>
         {mode === 'reconcile' ? <Alert severity="warning" sx={{ mb: 2 }}>Enter the physically verified available quantity. Total stock will not change.</Alert> : <Alert severity="info" sx={{ mb: 2 }}>Received units are added to total and available stock.</Alert>}
-        <TextField fullWidth type="number" label={mode === 'reconcile' ? 'Verified available quantity' : 'Quantity received'} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputProps={{ min: 0, step: 1 }} sx={{ my: 1 }} />
-        <TextField fullWidth multiline minRows={3} label="Reason / reference" value={reason} onChange={(e) => setReason(e.target.value)} inputProps={{ maxLength: 300 }} helperText="At least 5 characters; saved in the audit history." />
+        {adjustmentError && <Alert severity="error">{adjustmentError}</Alert>}
+        <TextField fullWidth disabled={busy} required type="number" label={mode === 'reconcile' ? 'Verified available quantity' : 'Quantity received'} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputProps={{ min: mode === 'receive' ? 1 : 0, step: 1 }} sx={{ my: 1 }} />
+        <TextField fullWidth disabled={busy} multiline minRows={3} label="Reason / reference" value={reason} onChange={(e) => setReason(e.target.value)} inputProps={{ maxLength: 300 }} helperText="At least 5 characters; saved in the audit history." />
       </DialogContent>
-      <DialogActions><Button disabled={busy} onClick={() => setDialogOpen(false)}>Cancel</Button><Button disabled={busy} variant="contained" onClick={saveAdjustment}>{busy ? 'Saving…' : 'Save adjustment'}</Button></DialogActions>
+      <DialogActions><Button disabled={busy} onClick={() => setDialogOpen(false)}>Cancel</Button><Button disabled={busy || !selected} variant="contained" onClick={saveAdjustment}>{busy ? 'Saving…' : 'Save adjustment'}</Button></DialogActions>
     </Dialog>
   </>;
 }
