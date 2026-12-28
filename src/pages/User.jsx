@@ -6,6 +6,20 @@ import { Url } from '../url/url';
 
 const limit = 100;
 
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+});
+
+function accountDate(row) {
+  if (typeof row.createdAt === 'string' && Number.isFinite(Date.parse(row.createdAt))) {
+    return dateFormat.format(new Date(row.createdAt));
+  }
+  if (!/^[a-f0-9]{24}$/i.test(row._id)) return 'Unavailable';
+  const time = Number.parseInt(row._id.slice(0, 8), 16) * 1000;
+  if (!time || time > Date.now()) return 'Unavailable';
+  return `${dateFormat.format(new Date(time))} (estimated)`;
+}
+
 function parsePage(payload, page) {
   const { data, currentPage, totalUser, totalPages } = payload || {};
   if (!Array.isArray(data) || currentPage !== page || !Number.isSafeInteger(totalUser) ||
@@ -17,6 +31,7 @@ function parsePage(payload, page) {
     if (typeof row?._id !== 'string' || !row._id) throw new Error('Invalid customer');
     return {
       id: row._id,
+      accountDate: accountDate(row),
       name: typeof row.name === 'string' ? row.name : '',
       email: typeof row.email === 'string' ? row.email : '',
       orders: Number.isSafeInteger(row.totalOrders) && row.totalOrders >= 0 ? row.totalOrders : null,
@@ -82,12 +97,14 @@ export default function User() {
             ) : (
               <div className="table-responsive">
                 <table className="table table-striped align-middle">
-                  <thead><tr><th>Name</th><th>Email</th><th>Orders (all statuses)</th></tr></thead>
+                  <caption>Estimated dates come from MongoDB record IDs. The original registration date is unknown for these accounts.</caption>
+                  <thead><tr><th>Name</th><th>Email</th><th>Account created (IST)</th><th>Orders (all statuses)</th></tr></thead>
                   <tbody>
                     {rows.map((row) => (
                       <tr key={row.id}>
                         <td>{row.name || '—'}</td>
                         <td>{row.email || '—'}</td>
+                        <td>{row.accountDate}</td>
                         <td>{row.orders ?? 'Unavailable'}</td>
                       </tr>
                     ))}
