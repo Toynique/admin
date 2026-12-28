@@ -1,12 +1,41 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import { Url } from '../url/url';
 
+import { billLabel } from '../utils/orderBill';
+
+function matchesOrder(row, id) {
+  return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
+}
+
+async function readOrder(id, filters) {
+  const path = `/api/order/admin/${encodeURIComponent(id)}`
+  try {
+    const { data } = await axios.get(`${Url}${path}`, { timeout: 15000 })
+    if (matchesOrder(data, id)) return { data, fromList: false }
+    if (typeof data !== 'string' || !/^\s*<(?:!doctype html|html)/i.test(data)) throw new Error('Invalid order response')
+  } catch (err) {
+    const { status, data } = err.response || {}
+    if (status !== 404 || (data && typeof data !== 'string')) throw err
+  }
+
+  const { startDate = '', endDate = '', currentOrderStatus = 'all', page = 1, limit = 50 } = filters || {}
+  const response = await axios.get(`${Url}/api/order/filterOrder`, {
+    params: { startDate, endDate, currentOrderStatus, page, limit }, timeout: 15000,
+  })
+  const rows = response.data?.data
+  const matches = Array.isArray(rows) ? rows.filter(row => matchesOrder(row, id)) : []
+  if (matches.length !== 1) throw new Error('Order unavailable on this page')
+  return { data: matches[0], fromList: true }
+}
+
 const OrderView = () => {
   const { orderId } = useParams()
+  const filters = useLocation().state?.orderFilters
+  const [fromList, setFromList] = useState(false)
   const navigate = useNavigate()
   const productData = useSelector(d => d.product.data)
   const productAllData = Array.isArray(productData) ? productData : []
@@ -22,18 +51,18 @@ const OrderView = () => {
     if (!orderId) { setOrder(null); setError('Order reference is missing.'); setLoading(false); return }
     setLoading(true); setError('')
     try {
-      const response = await axios.get(`${Url}/api/order/admin/${encodeURIComponent(orderId)}`)
+      const response = await readOrder(orderId, filters)
       if (requestId !== requestSequence.current) return
-      if (!response.data || typeof response.data !== 'object') throw new Error('Invalid order response.')
+      setFromList(response.fromList)
       setOrder(response.data)
     } catch (requestError) {
       if (requestId !== requestSequence.current) return
       setOrder(null)
-      setError(requestError.response?.data?.message || 'Unable to load this order. Please retry.')
+      setError([401, 403].includes(requestError.response?.status) ? 'You need administrator access to view this order.' : 'Unable to verify this order. Refresh the orders list and open it again.')
     } finally {
       if (requestId === requestSequence.current) setLoading(false)
     }
-  }, [orderId])
+  }, [orderId, filters])
   useEffect(() => {
     orderFind()
     return () => {
@@ -54,12 +83,12 @@ const OrderView = () => {
 
   const address = order.address || {}
   const countryCode = address.country?.code || ''
-  const total = Number(order.totalproductPrice || 0) - Number(order.offerDiscount || 0) + Number(order.diliveryCharge || 0)
   return <>
     <Container sx={{ mb: 3 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack>
+      {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
       <div className="row">
-        <div className="col-4"><h5>Order Details</h5><p><strong>User:</strong> {address.receiver || '—'}</p><p><strong>Total Price:</strong> ₹ {Number.isFinite(total) ? total.toLocaleString('en-IN') : '—'}</p><p><strong>Order Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : '—'}</p><p><strong>Payment Type:</strong> {order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'}</p><p><strong>Payment Status:</strong> {order.paymentStatus || '—'}</p></div>
+        <div className="col-4"><h5>Order Details</h5><p><strong>User:</strong> {address.receiver || '—'}</p><p><strong>Total Price:</strong> {billLabel(order)}</p><p><strong>Order Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : '—'}</p><p><strong>Payment Type:</strong> {order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'}</p><p><strong>Payment Status:</strong> {order.paymentStatus || '—'}</p></div>
         <div className="col-4"><h5>Address Details</h5><p><strong>Receiver:</strong> {address.receiver || '—'}</p><p><strong>Phone:</strong> {[address.primaryNumber,address.secondaryNumber].filter(Boolean).map(number => `${countryCode} ${number}`).join(' / ') || '—'}</p><p><strong>Address:</strong> {address.address || '—'}</p>{address.nearBy && <p><strong>Nearby:</strong> {address.nearBy}</p>}<p><strong>City:</strong> {address.city || '—'}</p><p><strong>State:</strong> {address.state || '—'}</p><p><strong>Pincode:</strong> {address.pincode || '—'}</p></div>
         <div className="col-4"><h5>Order Status</h5>{(Array.isArray(order.orderStatus)?order.orderStatus:[]).map((status,index)=><div key={status._id || `${status.status}-${index}`} className="borderNotLast pb-3 ps-3 position-relative"><span className="dot"/><div className="orderStatus"><p className="mb-0 text-capitalize">{status.status || 'Status update'}</p><small className="fs-12 text-muted">{formatDate(status.time)} ({formatTime(status.time)})</small></div></div>)}{!order.orderStatus?.length && <Typography color="text.secondary">No status history available.</Typography>}</div>
       </div>

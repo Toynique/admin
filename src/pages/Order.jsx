@@ -9,18 +9,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 
 import { Url, orderStatusMessage } from '../url/url';
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-
-function orderPaise(order) {
-  const parts = [order.totalproductPrice, order.offerDiscount, order.diliveryCharge]
-  if (order.currency !== 'INR' || parts.some((part) => !Number.isFinite(part) || part < 0)) return null
-  const amount = Math.round((parts[0] - parts[1] + parts[2]) * 100)
-  return parts[1] <= parts[0] && Number.isSafeInteger(amount) ? amount : null
-}
-
-function formatAmount(amount) {
-  return Number.isSafeInteger(amount) ? money.format(amount / 100) : 'Unavailable'
-}
+import { billLabel, formatAmount, orderPaise } from '../utils/orderBill';
 
 function pageTotals(rows) {
   const totals = { prepaid: 0, cod: 0, excluded: 0 }
@@ -387,7 +376,7 @@ const Order = () => {
                     <td>{i + 1}. </td>
                     <td>{orderValue._id} </td>
                     <td>{orderValue.address.receiver} </td>
-                    <td>{formatAmount(orderPaise(orderValue))}</td>
+                    <td>{billLabel(orderValue)}</td>
                     <td>{orderValue.product.length}</td>
                     <td>
                       {formatTime(orderValue.createdAt)} <br />
@@ -399,7 +388,7 @@ const Order = () => {
                     }
                     <td >
                       <div className='d-flex align-items-center gap-3'>
-                        <Link className='btn btn-success btn-sm ' to={`/dashboard/order/${orderValue._id}`}>Order Details</Link>
+                        <Link className='btn btn-success btn-sm ' state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Order Details</Link>
 
                         {
                           orderValue.currentOrderStatus === 'confirmed' && (
