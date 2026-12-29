@@ -49,15 +49,17 @@ const AddProduct = () => {
         setFormValue(prev => ({ ...prev, [name]: value }))
     } 
     const fileHandle = async (e) => {
-        const files = e.target.files;
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        e.target.value = '';
         const name = e.target.name;
         const uploadedFiles = [];
-        setTotalFiles(files?.length);
+        setTotalFiles(files.length);
         setTotalUpload(0);
         setMultipleFileProgress(0);
         setMultipleFileStatus(true);
         try {
-            await Array.from(files).reduce(async (previousPromise, file, i) => {
+            await files.reduce(async (previousPromise, file, i) => {
                 await previousPromise;
                 if (file) {
                     const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
@@ -83,13 +85,12 @@ const AddProduct = () => {
 
             if (uploadedFiles.length !== files.length) throw new Error('Incomplete upload');
             setFormValue(prev => ({ ...prev, [name]: [...(prev[name] || []), ...uploadedFiles] }));
-            setMultipleFileStatus(false);
-            setUploadStatus(true);
+
         } catch (error) {
             Swal.fire('Gallery upload failed. Please retry.');
         } finally {
             setMultipleFileStatus(false);
-            setProgressValue(0);
+            setMultipleFileProgress(0);
         }
     };
     const thumbnailHandle = async (e) => {
@@ -127,7 +128,8 @@ const AddProduct = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
+            e.target.value = '';
+            Swal.fire('Thumbnail upload failed. Please retry.');
             setUploadLoading(false)
         }
         setUploadLoading(false)
@@ -246,7 +248,7 @@ const AddProduct = () => {
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
                                             <progress className="flex-grow-1 " value={(totalUpload / totalfiles) * 100} max="100" style={{ height: "5px" }} />
 
-                                            <small className="fs-10 text-secondary w-max-content">{totalUpload}/{totalfiles}  </small>
+                                            <small className="fs-10 text-secondary w-max-content">Latest batch: {totalUpload}/{totalfiles}  </small>
                                             <small className="fs-10 text-success w-max-content">{((totalUpload / totalfiles) * 100).toFixed(1)} % </small>
 
                                         </div>}
