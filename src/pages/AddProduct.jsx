@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react"
 import { Helmet } from 'react-helmet-async';
-import { Container } from "@mui/material";
+import { Container, Dialog, DialogTitle, DialogContent, IconButton } from "@mui/material";
 import ReactQuill from 'react-quill';
 import axios from "axios";
 import Swal from 'sweetalert2';
@@ -32,6 +32,7 @@ const AddProduct = () => {
     const [loading, setLoading] = useState(false)
     const [formValue, setFormValue] = useState({});
     const thumbnailInput = useRef(null);
+    const [imagePreview, setImagePreview] = useState(null);
     const [removedImage, setRemovedImage] = useState(null);
  
 
@@ -259,7 +260,7 @@ const AddProduct = () => {
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
                                     <input type="file" name="thumbnailImage" ref={thumbnailInput} accept="image/*" disabled={imageBusy} onChange={e => thumbnailHandle(e)} className="form-control" required />
-                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /><button type="button" className="btn btn-sm btn-outline-danger d-block mt-2" disabled={imageBusy} onClick={removeThumbnail} title="Remove thumbnail" aria-label="Remove thumbnail"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button></div>}
+                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><button type="button" className="border-0 bg-transparent p-0" title="Enlarge thumbnail" aria-label="Enlarge thumbnail" onClick={() => setImagePreview({ url: formValue.thumbnailImage, label: "Primary thumbnail" })}><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /></button><button type="button" className="btn btn-sm btn-outline-danger d-block mt-2" disabled={imageBusy} onClick={removeThumbnail} title="Remove thumbnail" aria-label="Remove thumbnail"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button></div>}
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -277,7 +278,7 @@ const AddProduct = () => {
                                     <small className="d-block text-secondary mb-2">Use the arrows to change the display order.</small>
                                     <div className="d-flex flex-wrap gap-2">
                                         {(formValue.images || []).map((url, index) => <div key={`${url}-${index}`} className="border rounded bg-white p-2">
-                                            <small className="d-block text-secondary mb-1">Image {index + 1}</small><a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open gallery view ${index + 1}`}><img src={url} alt={`Gallery view ${index + 1}`} width="96" height="96" style={{ objectFit: "contain", borderRadius: 6 }} /></a>
+                                            <small className="d-block text-secondary mb-1">Image {index + 1}</small><button type="button" className="border-0 bg-transparent p-0" title="Enlarge image" aria-label={`Enlarge gallery view ${index + 1}`} onClick={() => setImagePreview({ url, label: `Gallery image ${index + 1}` })}><img src={url} alt={`Gallery view ${index + 1}`} width="96" height="96" style={{ objectFit: "contain", borderRadius: 6 }} /></button>
                                             <div className="d-flex justify-content-between gap-1 mt-1">
                                                 <button type="button" className="btn btn-sm btn-outline-secondary" title="Move earlier in product gallery" aria-label={`Move image ${index + 1} earlier`} disabled={imageBusy || index === 0} onClick={() => moveGallery(index, -1)}>←</button>
                                                 <button type="button" className="btn btn-sm btn-outline-secondary" title="Move later in product gallery" aria-label={`Move image ${index + 1} later`} disabled={imageBusy || index === formValue.images.length - 1} onClick={() => moveGallery(index, 1)}>→</button>
@@ -470,6 +471,15 @@ const AddProduct = () => {
                     </form>
                 </div>
             </Container>
+            <Dialog open={Boolean(imagePreview)} onClose={() => setImagePreview(null)} maxWidth="lg" fullWidth aria-labelledby="product-image-preview-title">
+                <DialogTitle id="product-image-preview-title" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+                    {imagePreview?.label || "Image preview"}
+                    <IconButton aria-label="Close image preview" onClick={() => setImagePreview(null)}><span aria-hidden="true">×</span></IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ textAlign: "center", backgroundColor: "#faf9f7" }}>
+                    {imagePreview && <img src={imagePreview.url} alt={imagePreview.label} style={{ display: "block", margin: "0 auto", maxWidth: "100%", maxHeight: "75vh", objectFit: "contain" }} />}
+                </DialogContent>
+            </Dialog>
         </>
     )
 }
