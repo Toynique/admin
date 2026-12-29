@@ -235,7 +235,11 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" disabled={multipleFileStatus || loading} multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="images" disabled={multipleFileStatus || loading} multiple accept="image/*" onChange={e => fileHandle(e)} className="form-control" />
+                                    <p className="mt-2 mb-1" role="status">{formValue.images?.length || 0} gallery images retained</p>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {(formValue.images || []).map((url, index) => <img key={`${url}-${index}`} src={url} alt={`Gallery image ${index + 1}`} width="72" height="72" style={{ objectFit: "contain", borderRadius: 6 }} />)}
+                                    </div>
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
