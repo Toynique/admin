@@ -259,7 +259,7 @@ const AddProduct = () => {
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
                                     <input type="file" name="thumbnailImage" ref={thumbnailInput} accept="image/*" disabled={imageBusy} onChange={e => thumbnailHandle(e)} className="form-control" required />
-                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /><button type="button" className="btn btn-sm btn-outline-danger d-block mt-2" disabled={imageBusy} onClick={removeThumbnail}>Remove thumbnail</button></div>}
+                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /><button type="button" className="btn btn-sm btn-outline-danger d-block mt-2" disabled={imageBusy} onClick={removeThumbnail} title="Remove thumbnail" aria-label="Remove thumbnail"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button></div>}
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -274,14 +274,15 @@ const AddProduct = () => {
                                     <p className="mb-0 fw-bold">Images</p>
                                     <input type="file" name="images" disabled={imageBusy} multiple accept="image/*" onChange={e => fileHandle(e)} className="form-control" />
                                     <p className="mt-2 mb-1" role="status">{formValue.images?.length || 0} gallery images retained</p>
+                                    <small className="d-block text-secondary mb-2">Use the arrows to change the display order.</small>
                                     <div className="d-flex flex-wrap gap-2">
                                         {(formValue.images || []).map((url, index) => <div key={`${url}-${index}`} className="border rounded bg-white p-2">
-                                            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open gallery view ${index + 1}`}><img src={url} alt={`Gallery view ${index + 1}`} width="96" height="96" style={{ objectFit: "contain", borderRadius: 6 }} /></a>
+                                            <small className="d-block text-secondary mb-1">Image {index + 1}</small><a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open gallery view ${index + 1}`}><img src={url} alt={`Gallery view ${index + 1}`} width="96" height="96" style={{ objectFit: "contain", borderRadius: 6 }} /></a>
                                             <div className="d-flex justify-content-between gap-1 mt-1">
-                                                <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Move image ${index + 1} earlier`} disabled={imageBusy || index === 0} onClick={() => moveGallery(index, -1)}>←</button>
-                                                <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Move image ${index + 1} later`} disabled={imageBusy || index === formValue.images.length - 1} onClick={() => moveGallery(index, 1)}>→</button>
+                                                <button type="button" className="btn btn-sm btn-outline-secondary" title="Move earlier in product gallery" aria-label={`Move image ${index + 1} earlier`} disabled={imageBusy || index === 0} onClick={() => moveGallery(index, -1)}>←</button>
+                                                <button type="button" className="btn btn-sm btn-outline-secondary" title="Move later in product gallery" aria-label={`Move image ${index + 1} later`} disabled={imageBusy || index === formValue.images.length - 1} onClick={() => moveGallery(index, 1)}>→</button>
                                             </div>
-                                            <button type="button" className="btn btn-sm btn-outline-danger w-100 mt-1" aria-label={`Remove gallery image ${index + 1}`} disabled={imageBusy} onClick={() => removeGallery(index)}>Remove</button>
+                                            <button type="button" className="btn btn-sm btn-outline-danger w-100 mt-1" aria-label={`Remove gallery image ${index + 1}`} disabled={imageBusy} onClick={() => removeGallery(index)} title="Remove image"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button>
                                         </div>)}
                                     </div>
                                     {removedImage && <button type="button" className="btn btn-sm btn-outline-secondary mt-2" disabled={imageBusy} onClick={undoGallery}>Undo last removal</button>}
