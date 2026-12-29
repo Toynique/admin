@@ -239,7 +239,10 @@ const UpdateProduct = () => {
             setFormValue(prev => ({ ...prev, images: prev.images.filter((_, index) => index !== i) }))
             return
         }
-        if (formValue.images.length !== expectedImages.length) return Swal.fire('Save uploaded images first.')
+        if (formValue.images.length !== expectedImages.length) {
+            Swal.fire('Save uploaded images first.')
+            return
+        }
         Swal.fire({
             title: "Are you sure?",
             text: "You won't be able to revert this!",
@@ -263,7 +266,10 @@ const UpdateProduct = () => {
     }
     const updateImageSubmit = async (e) => {
         e.preventDefault();
-        if (multipleFileStatus || loading || formValue.images?.length !== expectedImages.length) return Swal.fire("Save uploaded images first.")
+        if (multipleFileStatus || loading || formValue.images?.length !== expectedImages.length) {
+            Swal.fire('Save uploaded images first.')
+            return
+        }
         
         if (formValue?._id && updateImageValue?.position && updateImageValue?.imageLink) {
             try {
