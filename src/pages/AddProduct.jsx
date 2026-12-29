@@ -223,6 +223,7 @@ const AddProduct = () => {
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
                                     <input type="file" name="thumbnailImage" disabled={uploadLoading || loading} onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /></div>}
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
