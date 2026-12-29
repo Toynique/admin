@@ -46,7 +46,7 @@ const AddProduct = () => {
     const formHandle = (e) => {
         const name = e.target.name
         const value = e.target.value 
-        setFormValue({ ...formValue, [name]: value })
+        setFormValue(prev => ({ ...prev, [name]: value }))
     } 
     const fileHandle = async (e) => {
         const files = e.target.files;
@@ -81,11 +81,12 @@ const AddProduct = () => {
                 }
             }, Promise.resolve());
 
-            setFormValue({ ...formValue, [name]: uploadedFiles });
+            if (uploadedFiles.length !== files.length) throw new Error('Incomplete upload');
+            setFormValue(prev => ({ ...prev, [name]: [...(prev[name] || []), ...uploadedFiles] }));
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
-            console.log(error);
+            Swal.fire('Gallery upload failed. Please retry.');
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -94,6 +95,9 @@ const AddProduct = () => {
     const thumbnailHandle = async (e) => {
         const file = e.target.files[0]
         const name = e.target.name
+        if (!file) return;
+        setFormValue(prev => ({ ...prev, [name]: '' }));
+        setUploadStatus(false);
         setUploadLoading(true)
         try {
             if (file) {
@@ -108,7 +112,7 @@ const AddProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(prev => ({ ...prev, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -135,6 +139,11 @@ const AddProduct = () => {
 
     const submit = async (e) => {
         e.preventDefault()
+        if (multipleFileStatus || uploadLoading || loading) return;
+        if (!formValue.thumbnailImage || !formValue.images?.length) {
+            Swal.fire('Upload a thumbnail and at least one gallery image before saving.');
+            return;
+        }
         const prices = savePrice(pricing)
         if (!prices) {
             Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
@@ -213,7 +222,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
-                                    <input type="file" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    <input type="file" name="thumbnailImage" disabled={uploadLoading || loading} onChange={e => thumbnailHandle(e)} className="form-control" required />
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -226,7 +235,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="images" disabled={multipleFileStatus || loading} multiple onChange={e => fileHandle(e)} className="form-control" required />
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
@@ -402,7 +411,7 @@ const AddProduct = () => {
                             </div>
                             <div className="col-12 ">
                                 <div className="form-group text-end">
-                                    <button className="btn btn-primary" type="submit" disabled={loading}  >
+                                    <button className="btn btn-primary" type="submit" disabled={loading || uploadLoading || multipleFileStatus}  >
                                         {loading ? "Saving..." : "Post"}
                                     </button>
                                 </div>
