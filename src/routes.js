@@ -12,7 +12,7 @@ import DashboardAppPage from './pages/DashboardAppPage';
 import AddProduct from './pages/AddProduct'
 import Category from './pages/Category'
 import AddCategory from './pages/AddCategory';
-import EditProduct from './pages/EditProduct';
+
 import ViewProduct from './pages/viewProduct';
 import User from './pages/User';
 import AddBlog from './pages/AddBlog';
@@ -42,7 +42,7 @@ export default function Router() {
         { path: 'add-category', element: <AddCategory/> },
         { path: 'add-blog', element: <AddBlog/> },
         { path: 'update-blog/:blogId', element: <EditBlog/> },
-        { path: 'edit-product/:id', element: <EditProduct/> },
+        { path: 'edit-product/:id', element: <UpdateProduct/> },
         { path: 'updateproduct/:id', element: <UpdateProduct/> },
         { path: 'product/:id', element: <ViewProduct/> },
         { path: 'banner', element: <BannerPage/> },

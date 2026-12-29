@@ -81,11 +81,12 @@ const AddProduct = () => {
                 }
             }, Promise.resolve());
 
-            setFormValue({ ...formValue, [name]: uploadedFiles });
+            if (uploadedFiles.length !== files.length) throw new Error('Incomplete upload');
+            setFormValue(prev => ({ ...prev, [name]: [...(prev[name] || []), ...uploadedFiles] }));
             setMultipleFileStatus(false);
             setUploadStatus(true);
         } catch (error) {
-            console.log(error);
+            Swal.fire('Gallery upload failed. Please retry.');
         } finally {
             setMultipleFileStatus(false);
             setProgressValue(0);
@@ -108,7 +109,7 @@ const AddProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(prev => ({ ...prev, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -135,6 +136,7 @@ const AddProduct = () => {
 
     const submit = async (e) => {
         e.preventDefault()
+        if (multipleFileStatus || uploadLoading || loading) return;
         const prices = savePrice(pricing)
         if (!prices) {
             Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
@@ -226,7 +228,7 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="images" disabled={multipleFileStatus || loading} multiple onChange={e => fileHandle(e)} className="form-control" required />
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
@@ -402,7 +404,7 @@ const AddProduct = () => {
                             </div>
                             <div className="col-12 ">
                                 <div className="form-group text-end">
-                                    <button className="btn btn-primary" type="submit" disabled={loading}  >
+                                    <button className="btn btn-primary" type="submit" disabled={loading || uploadLoading || multipleFileStatus}  >
                                         {loading ? "Saving..." : "Post"}
                                     </button>
                                 </div>
