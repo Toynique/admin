@@ -1,4 +1,3 @@
-import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import React, { useEffect, useState } from "react";
 import { Helmet } from 'react-helmet-async';
 import { Container } from "@mui/material";
@@ -11,6 +10,7 @@ import { Modal } from "react-bootstrap";
 import { CSSTransition } from 'react-transition-group';
 
 
+import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import { Url, awsFileUrl } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
@@ -189,7 +189,10 @@ const UpdateProduct = () => {
     const submit = async (e) => {
         e.preventDefault()
         const prices = savePrice(pricing)
-        if (!prices) return Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
+        if (!prices) {
+            Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
+            return
+        }
         setLoading(true)
         if (descriptionValue) {
             const dataValue = { ...formValue, ...prices, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }

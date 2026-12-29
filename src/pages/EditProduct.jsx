@@ -1,4 +1,3 @@
-import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import React, { useEffect, useState }  from "react";
 import { Helmet } from 'react-helmet-async';
 import { Container  } from "@mui/material";
@@ -9,6 +8,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 
 
+import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import { Url } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
@@ -70,7 +70,10 @@ const EditProduct = () => {
     const submit = async(e)=>{
         e.preventDefault()
         const prices = savePrice(pricing)
-        if (!prices) return Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.') 
+        if (!prices) {
+            Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
+            return
+        } 
         setLoading(true)   
         const {altTag} = formValue 
         if(productName && totalProduct && subCategory && sku && batch && category && keyvalue && specificationvalue && otherValue && descriptionValue && height && width && depth && measurement && shortDescription && slug && type ){ 

@@ -1,10 +1,10 @@
-import { readPrice } from '../utils/productPricing';
 import React, { useEffect, useState }  from "react";
 import ReactHtmlParser from 'html-react-parser';
 // import parse from 'html-react-parser';
 import { Helmet } from 'react-helmet-async'; 
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
+import { readPrice } from '../utils/productPricing';
 import { Url } from "../url/url";
  
 
