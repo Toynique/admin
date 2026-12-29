@@ -270,7 +270,7 @@ const AddProduct = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
                                     <input type="file" name="images" disabled={imageBusy} multiple accept="image/*" onChange={e => fileHandle(e)} className="form-control" />
@@ -299,22 +299,30 @@ const AddProduct = () => {
 
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-12 mt-3 mb-3">
+                                <div className="border rounded bg-white p-3">
+                                    <h6 className="mb-3">Product pricing</h6>
+                                    <div className="row">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
                                     <input type="number" name="mrp" value={pricing.mrp} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
                                     <input type="number" name="salePrice" value={pricing.salePrice} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Discount (%)</p>
                                     <input type="number" name="discount" value={pricing.discount} onChange={onPriceChange} min="0" max="100" step="0.01" className="form-control" required />
+                                </div>
+                            </div>
+                                    </div>
+                                    <small className="text-secondary">Enter MRP, then change either sale price or discount to calculate the other automatically.</small>
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12">
