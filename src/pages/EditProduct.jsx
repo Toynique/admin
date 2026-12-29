@@ -1,3 +1,4 @@
+import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import React, { useEffect, useState }  from "react";
 import { Helmet } from 'react-helmet-async';
 import { Container  } from "@mui/material";
@@ -28,9 +29,6 @@ const EditProduct = () => {
     const [otherValue, setOtherValue] = useState('');
     const [descriptionValue, setDescriptionValue] = useState("");
     const [productName, setProductName] = useState('');
-    const [mrp, setMrp] = useState('');
-    const [salePrice, setSalePrice] = useState('');
-    const [discount, setDiscount] = useState(''); 
     const [totalProduct, setTotalProduct] = useState('');
     const [subCategory, setSubCategory] = useState('');
     const [sku, setSku] = useState('');
@@ -64,16 +62,23 @@ const EditProduct = () => {
      }
 
 
+    const [pricing, setPricing] = useState(() => readPrice())
+    const onPriceChange = ({ target: { name, value } }) => {
+        setPricing(previous => changePrice(previous, name, value))
+    }
+
     const submit = async(e)=>{
-        e.preventDefault() 
+        e.preventDefault()
+        const prices = savePrice(pricing)
+        if (!prices) return Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.') 
         setLoading(true)   
         const {altTag} = formValue 
-        if(productName && mrp && salePrice && discount  && totalProduct && subCategory && sku && batch && category && keyvalue && specificationvalue && otherValue && descriptionValue && height && width && depth && measurement && shortDescription && slug && type ){ 
+        if(productName && totalProduct && subCategory && sku && batch && category && keyvalue && specificationvalue && otherValue && descriptionValue && height && width && depth && measurement && shortDescription && slug && type ){ 
             const formData = new FormData();   
             formData.append("productName", productName);
-            formData.append("mrp", mrp);
-            formData.append("salePrice", salePrice);
-            formData.append("discount", discount); 
+            formData.append("mrp", prices.mrp);
+            formData.append("salePrice", prices.salePrice);
+            formData.append("discount", prices.discount); 
             formData.append("totalProduct", totalProduct);
             formData.append("category", category);
             formData.append("subCategory", subCategory);
@@ -148,9 +153,7 @@ const EditProduct = () => {
         setDescriptionValue(dt.description)
         setKeyValue(dt.keyFeature)
         setProductName(dt.productName)
-        setMrp(dt.mrp)
-        setSalePrice(dt.salePrice)
-        setDiscount(dt.discount) 
+        setPricing(readPrice(dt)) 
         setTotalProduct(dt.totalProduct)
         setSubCategory(dt.subCategory)
         setSku(dt.sku)
@@ -246,19 +249,19 @@ const EditProduct = () => {
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm"/>)</p>
-                                <input type="number" value={mrp} name="mrp" onChange={e=>setMrp(e.target.value)}  className="form-control"/>
+                                <input type="number" name="mrp" value={pricing.mrp} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                             </div>
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm"/>)</p>
-                                <input type="number" value={salePrice} name="salePrice" onChange={e=>setSalePrice(e.target.value)}  className="form-control"/>
+                                <input type="number" name="salePrice" value={pricing.salePrice} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                             </div>
                         </div>
                         <div className="col-lg-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Discount (%)</p>
-                                <input type="number" value={discount} name="discount" onChange={e=>setDiscount(e.target.value)} className="form-control" />
+                                <input type="number" name="discount" value={pricing.discount} onChange={onPriceChange} min="0" max="100" step="0.01" className="form-control" required />
                             </div>
                         </div>
                         <div className="col-lg-6 col-12">

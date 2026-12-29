@@ -1,3 +1,4 @@
+import { readPrice } from '../utils/productPricing';
 import React, { useEffect, useState }  from "react";
 import ReactHtmlParser from 'html-react-parser';
 // import parse from 'html-react-parser';
@@ -18,7 +19,7 @@ const ViewProduct = ()=>{
     const editDataFilter = async()=>{
         const dt = await productAllData.find(val => val._id === id)  
         if(dt){ 
-            setProductData(dt) 
+            setProductData({ ...dt, ...readPrice(dt) }) 
         }
     }
 

@@ -1,3 +1,4 @@
+import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import React, { useState } from "react"
 import { Helmet } from 'react-helmet-async';
 import { Container } from "@mui/material";
@@ -127,13 +128,20 @@ const AddProduct = () => {
         }
         setUploadLoading(false)
     }
+    const [pricing, setPricing] = useState(() => readPrice())
+    const onPriceChange = ({ target: { name, value } }) => {
+        setPricing(previous => changePrice(previous, name, value))
+    }
+
     const submit = async (e) => {
         e.preventDefault()
+        const prices = savePrice(pricing)
+        if (!prices) return Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
         setLoading(true)
 
         // const { productName, height, width, depth, measurement, mrp, salePrice, discount, totalProduct, category, subcategory, sku, batch, shortDescription, replacement, altTag, character, subcharacter } = formValue
         if (descriptionValue ) {
-            const dataValue = { ...formValue, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
+            const dataValue = { ...formValue, ...prices, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
                 await axios.post(`${Url}/product/add`, dataValue).then((data) => {
                     Swal.fire({
@@ -231,19 +239,19 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="mrp" value={formValue.mrp} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" name="mrp" value={pricing.mrp} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
-                                    <input type="number" name="salePrice" value={formValue.salePrice} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" name="salePrice" value={pricing.salePrice} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Discount (%)</p>
-                                    <input type="number" name="discount" value={formValue.discount} onChange={e => formHandle(e)} className="form-control" required />
+                                    <input type="number" name="discount" value={pricing.discount} onChange={onPriceChange} min="0" max="100" step="0.01" className="form-control" required />
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12">
