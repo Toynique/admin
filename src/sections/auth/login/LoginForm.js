@@ -100,21 +100,21 @@ export default function LoginForm() {
     setInfoMsg('')
     setResetPasswordLoading(true)
     try {
-      const response = await axios.get(`${Url}/admin/forget-password`) 
+      await axios.post(`${Url}/admin/forget-password`, {}) 
       setResetPasswordTimer(resetTime)
       Swal.fire({
         position: 'top-end',
         icon: 'success',
-        title: 'Mail has sent',
+        title: 'Reset email sent',
         showConfirmButton: false,
         timer: 1500
       })
       setInfoMsg('A password reset link has been sent to your email. Please check your inbox to proceed.') 
     } catch (error) {
       
-      if(error.response?.status === 401) {
-        setInfoMsg(error.response.data.message)
-      }
+      setInfoMsg(error.response?.status === 429
+        ? 'Please wait one minute before requesting another reset link.'
+        : 'Unable to send the reset email. Please try again later.')
       setResetPasswordLoading(false)
     }
   }
