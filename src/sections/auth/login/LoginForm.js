@@ -30,7 +30,10 @@ export default function LoginForm() {
     const value = e.target.value
     setFormValue({ ...formValue, [name]: value })
   }
-  const handleClick = async () => {
+  const loginInFlight = useRef(false);
+  const handleClick = async (event) => {
+    event.preventDefault();
+    if (loginInFlight.current) return;
     setErrorMsg('') 
     setLoading(true)
     if(!formValue.email) {
@@ -45,6 +48,7 @@ export default function LoginForm() {
     }
     const { email, password } = formValue 
     if (email && password) {
+      loginInFlight.current = true;
       try {
         await axios.post(`${Url}/admin/login`, formValue).then((e) => {
           Swal.fire({
@@ -68,6 +72,8 @@ export default function LoginForm() {
         if(error.response?.status === 401) {
           setErrorMsg(error.response.data.message)
         }
+      } finally {
+        loginInFlight.current = false;
       }
     }
     else {
@@ -129,7 +135,7 @@ export default function LoginForm() {
   return (
     <>
       {!auth ?
-        <>
+        <form onSubmit={handleClick} noValidate>
           <Stack spacing={3}>
             <p className='text-primary'>{infoMsg}</p>
             <p className='text-danger'>{errorMsg}</p>
@@ -144,7 +150,7 @@ export default function LoginForm() {
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
+                    <IconButton type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)} edge="end">
                       <Iconify icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} />
                     </IconButton>
                   </InputAdornment>
@@ -155,15 +161,15 @@ export default function LoginForm() {
 
           <Stack direction="row" alignItems="center" justifyContent="end" sx={{ my: 2 }}> 
           <p className='mb-0 me-4 fs-12'>{resetPasswordTimer <= 0 ? null : `Remaining time : ${resetPasswordTimer}` } </p> 
-            <Button variant="subtitle2" underline="hover" disabled={resetPasswordLoading} onClick={e => forgetPassword(e)} >
+            <Button type="button" variant="subtitle2" underline="hover" disabled={resetPasswordLoading} onClick={e => forgetPassword(e)} >
               Forgot password?
             </Button>
           </Stack>
 
-          <LoadingButton fullWidth size="large" type="submit" variant="contained" onClick={handleClick} disabled={loading}>
+          <LoadingButton fullWidth size="large" type="submit" variant="contained" loading={loading} disabled={loading}>
             Login
           </LoadingButton>
-        </>
+        </form>
         : null}
     </>
   );
