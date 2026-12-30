@@ -1,6 +1,6 @@
-import React, { useState } from "react"
+import React, { useState, useRef } from "react"
 import { Helmet } from 'react-helmet-async';
-import { Container } from "@mui/material";
+import { Container, Dialog, DialogTitle, DialogContent, IconButton } from "@mui/material";
 import ReactQuill from 'react-quill';
 import axios from "axios";
 import Swal from 'sweetalert2';
@@ -30,7 +30,11 @@ const AddProduct = () => {
     const [otherValue, setOtherValue] = useState('');
     const [descriptionValue, setDescriptionValue] = useState(''); 
     const [loading, setLoading] = useState(false)
-    const [formValue, setFormValue] = useState({}); 
+    const [formValue, setFormValue] = useState({});
+    const thumbnailInput = useRef(null);
+    const [imagePreview, setImagePreview] = useState(null);
+    const [removedImage, setRemovedImage] = useState(null);
+ 
 
 
     const [uploadLoading, setUploadLoading] = useState(false);
@@ -43,21 +47,54 @@ const AddProduct = () => {
     const [totalUpload, setTotalUpload] = useState(0)
     const [multipleFileStatus, setMultipleFileStatus] = useState(false)
 
+    const imageBusy = loading || uploadLoading || multipleFileStatus;
+    const removeGallery = index => {
+        if (imageBusy) return;
+        setRemovedImage({ url: formValue.images[index], index });
+        setFormValue(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+    };
+    const undoGallery = () => {
+        if (imageBusy || !removedImage) return;
+        setFormValue(prev => {
+            const images = [...(prev.images || [])];
+            images.splice(removedImage.index, 0, removedImage.url);
+            return { ...prev, images };
+        });
+        setRemovedImage(null);
+    };
+    const removeThumbnail = () => {
+        if (imageBusy) return;
+        setFormValue(prev => ({ ...prev, thumbnailImage: '' }));
+        setUploadStatus(false);
+        if (thumbnailInput.current) thumbnailInput.current.value = '';
+    };
+    const moveGallery = (index, offset) => {
+        if (imageBusy) return;
+        setFormValue(prev => {
+            const images = [...prev.images];
+            const next = index + offset;
+            if (next < 0 || next >= images.length) return prev;
+            [images[index], images[next]] = [images[next], images[index]];
+            return { ...prev, images };
+        });
+    };
     const formHandle = (e) => {
         const name = e.target.name
         const value = e.target.value 
-        setFormValue({ ...formValue, [name]: value })
+        setFormValue(prev => ({ ...prev, [name]: value }))
     } 
     const fileHandle = async (e) => {
-        const files = e.target.files;
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        e.target.value = '';
         const name = e.target.name;
         const uploadedFiles = [];
-        setTotalFiles(files?.length);
+        setTotalFiles(files.length);
         setTotalUpload(0);
         setMultipleFileProgress(0);
         setMultipleFileStatus(true);
         try {
-            await Array.from(files).reduce(async (previousPromise, file, i) => {
+            await files.reduce(async (previousPromise, file, i) => {
                 await previousPromise;
                 if (file) {
                     const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
@@ -81,19 +118,22 @@ const AddProduct = () => {
                 }
             }, Promise.resolve());
 
-            setFormValue({ ...formValue, [name]: uploadedFiles });
-            setMultipleFileStatus(false);
-            setUploadStatus(true);
+            if (uploadedFiles.length !== files.length) throw new Error('Incomplete upload');
+            setFormValue(prev => ({ ...prev, [name]: [...(prev[name] || []), ...uploadedFiles] }));
+
         } catch (error) {
-            console.log(error);
+            Swal.fire('Gallery upload failed. Please retry.');
         } finally {
             setMultipleFileStatus(false);
-            setProgressValue(0);
+            setMultipleFileProgress(0);
         }
     };
     const thumbnailHandle = async (e) => {
         const file = e.target.files[0]
         const name = e.target.name
+        if (!file) return;
+        setFormValue(prev => ({ ...prev, [name]: '' }));
+        setUploadStatus(false);
         setUploadLoading(true)
         try {
             if (file) {
@@ -108,7 +148,7 @@ const AddProduct = () => {
                     })
                     if (responseFileSave.status === 200) {
                         const fileUrl = `${awsFileUrl}/${key}`
-                        setFormValue({ ...formValue, [name]: fileUrl })
+                        setFormValue(prev => ({ ...prev, [name]: fileUrl }))
                         setUploadStatus(true)
                         setUploadLoading(false)
                         setProgressValue(0)
@@ -123,7 +163,8 @@ const AddProduct = () => {
                 setUploadLoading(false)
             }
         } catch (error) {
-            console.log(error);
+            e.target.value = '';
+            Swal.fire('Thumbnail upload failed. Please retry.');
             setUploadLoading(false)
         }
         setUploadLoading(false)
@@ -135,6 +176,11 @@ const AddProduct = () => {
 
     const submit = async (e) => {
         e.preventDefault()
+        if (multipleFileStatus || uploadLoading || loading) return;
+        if (!formValue.thumbnailImage || !formValue.images?.length) {
+            Swal.fire('Upload a thumbnail and at least one gallery image before saving.');
+            return;
+        }
         const prices = savePrice(pricing)
         if (!prices) {
             Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
@@ -213,7 +259,8 @@ const AddProduct = () => {
                             <div className="col-lg-6 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Thumbnail Image</p>
-                                    <input type="file" name="thumbnailImage" onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    <input type="file" name="thumbnailImage" ref={thumbnailInput} accept="image/*" disabled={imageBusy} onChange={e => thumbnailHandle(e)} className="form-control" required />
+                                    {formValue.thumbnailImage && <div className="mt-2"><small className="d-block text-secondary mb-1">Thumbnail preview</small><button type="button" className="border-0 bg-transparent p-0" title="Enlarge thumbnail" aria-label="Enlarge thumbnail" onClick={() => setImagePreview({ url: formValue.thumbnailImage, label: "Primary thumbnail" })}><img src={formValue.thumbnailImage} alt="Product thumbnail preview" width="112" height="112" style={{ objectFit: "contain", borderRadius: 8, border: "1px solid #ddd" }} /></button><button type="button" className="btn btn-sm btn-outline-danger d-block mt-2" disabled={imageBusy} onClick={removeThumbnail} title="Remove thumbnail" aria-label="Remove thumbnail"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button></div>}
 
                                     <div className="d-flex justify-content-end gap-2 pt-2">
                                         {uploadLoading && progressValue && <progress className="flex-grow-1" value={progressValue} max="100" style={{ height: "5px" }} />}
@@ -223,38 +270,59 @@ const AddProduct = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Images</p>
-                                    <input type="file" name="images" multiple onChange={e => fileHandle(e)} className="form-control" required />
+                                    <input type="file" name="images" disabled={imageBusy} multiple accept="image/*" onChange={e => fileHandle(e)} className="form-control" />
+                                    <p className="mt-2 mb-1" role="status">{formValue.images?.length || 0} gallery images retained</p>
+                                    <small className="d-block text-secondary mb-2">Use the arrows to change the display order.</small>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {(formValue.images || []).map((url, index) => <div key={`${url}-${index}`} className="border rounded bg-white p-2">
+                                            <small className="d-block text-secondary mb-1">Image {index + 1}</small><button type="button" className="border-0 bg-transparent p-0" title="Enlarge image" aria-label={`Enlarge gallery view ${index + 1}`} onClick={() => setImagePreview({ url, label: `Gallery image ${index + 1}` })}><img src={url} alt={`Gallery view ${index + 1}`} width="96" height="96" style={{ objectFit: "contain", borderRadius: 6 }} /></button>
+                                            <div className="d-flex justify-content-between gap-1 mt-1">
+                                                <button type="button" className="btn btn-sm btn-outline-secondary" title="Move earlier in product gallery" aria-label={`Move image ${index + 1} earlier`} disabled={imageBusy || index === 0} onClick={() => moveGallery(index, -1)}>←</button>
+                                                <button type="button" className="btn btn-sm btn-outline-secondary" title="Move later in product gallery" aria-label={`Move image ${index + 1} later`} disabled={imageBusy || index === formValue.images.length - 1} onClick={() => moveGallery(index, 1)}>→</button>
+                                            </div>
+                                            <button type="button" className="btn btn-sm btn-outline-danger w-100 mt-1" aria-label={`Remove gallery image ${index + 1}`} disabled={imageBusy} onClick={() => removeGallery(index)} title="Remove image"><i className="fa-solid fa-trash-can" aria-hidden="true" /></button>
+                                        </div>)}
+                                    </div>
+                                    {removedImage && <button type="button" className="btn btn-sm btn-outline-secondary mt-2" disabled={imageBusy} onClick={undoGallery}>Undo last removal</button>}
                                     {multipleFileStatus && <progress className=" w-100" value={multipleFileProgress} max="100" style={{ height: "5px" }} />}
                                     {totalfiles !== 0 &&
                                         <div className="d-flex justify-content-end gap-2 pt-2 align-items-center">
                                             <progress className="flex-grow-1 " value={(totalUpload / totalfiles) * 100} max="100" style={{ height: "5px" }} />
 
-                                            <small className="fs-10 text-secondary w-max-content">{totalUpload}/{totalfiles}  </small>
+                                            <small className="fs-10 text-secondary w-max-content">Latest batch: {totalUpload}/{totalfiles}  </small>
                                             <small className="fs-10 text-success w-max-content">{((totalUpload / totalfiles) * 100).toFixed(1)} % </small>
 
                                         </div>}
 
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-12 mt-3 mb-3">
+                                <div className="border rounded bg-white p-3">
+                                    <h6 className="mb-3">Product pricing</h6>
+                                    <div className="row">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">MRP (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
                                     <input type="number" name="mrp" value={pricing.mrp} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Sale Price (<i className="fa-solid fa-indian-rupee-sign text-muted fa-sm" />)</p>
                                     <input type="number" name="salePrice" value={pricing.salePrice} onChange={onPriceChange} min="1" step="0.01" className="form-control" required />
                                 </div>
                             </div>
-                            <div className="col-lg-6 col-12 mb-2">
+                            <div className="col-md-4 col-12 mb-2">
                                 <div className="form-group">
                                     <p className="mb-0 fw-bold">Discount (%)</p>
                                     <input type="number" name="discount" value={pricing.discount} onChange={onPriceChange} min="0" max="100" step="0.01" className="form-control" required />
+                                </div>
+                            </div>
+                                    </div>
+                                    <small className="text-secondary">Enter MRP, then change either sale price or discount to calculate the other automatically.</small>
                                 </div>
                             </div>
                             <div className="col-lg-6 col-12">
@@ -402,7 +470,7 @@ const AddProduct = () => {
                             </div>
                             <div className="col-12 ">
                                 <div className="form-group text-end">
-                                    <button className="btn btn-primary" type="submit" disabled={loading}  >
+                                    <button className="btn btn-primary" type="submit" disabled={loading || uploadLoading || multipleFileStatus}  >
                                         {loading ? "Saving..." : "Post"}
                                     </button>
                                 </div>
@@ -411,6 +479,15 @@ const AddProduct = () => {
                     </form>
                 </div>
             </Container>
+            <Dialog open={Boolean(imagePreview)} onClose={() => setImagePreview(null)} maxWidth="lg" fullWidth aria-labelledby="product-image-preview-title">
+                <DialogTitle id="product-image-preview-title" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+                    {imagePreview?.label || "Image preview"}
+                    <IconButton aria-label="Close image preview" onClick={() => setImagePreview(null)}><span aria-hidden="true">×</span></IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ textAlign: "center", backgroundColor: "#faf9f7" }}>
+                    {imagePreview && <img src={imagePreview.url} alt={imagePreview.label} style={{ display: "block", margin: "0 auto", maxWidth: "100%", maxHeight: "75vh", objectFit: "contain" }} />}
+                </DialogContent>
+            </Dialog>
         </>
     )
 }
