@@ -1,113 +1,66 @@
+import { useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-// @mui
-import {Button, Container, Stack, Typography} from '@mui/material'; 
-import { useSelector } from 'react-redux';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
- 
-// components
-import Iconify from '../components/iconify';
+import { Alert, Button, Container, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ProductDataList from '../sections/@dashboard/products/ProductDataList';
-import { Url } from '../url/url';
-// import ProductDataList from 'src/sections/@dashboard/products/ProductDataList';
+import { productdata } from '../redux/slice/product';
 
-
-
-// ----------------------------------------------------------------------
-const SORT_OPTIONS = [
-  { value: 'latest', label: 'Latest' },
-  { value: 'popular', label: 'Popular' },
-  { value: 'oldest', label: 'Oldest' },
-];
-// ----------------------------------------------------------------------
-
-const  ProductsPage = ()=>{
-  const productAllData = useSelector(store => store.product.data)
-  const categoryAllData = useSelector(store => store.category.data)
-  const [searchData, setSearchValueData] = useState() 
-  const [dataValue, setDataValue] = useState([])
-
-  const searchfunc = async(value)=>{
-    if(value.length > 0){  
-      let findproduct = await axios.get(`${Url}/product/search/${value}`)  
-      findproduct = findproduct.data 
-      setSearchValueData(findproduct)  
-    }
-    else{ 
-      setSearchValueData()
-    }
-  } 
-
-  const dataSet = (categoryvalue)=>{ 
-    if(categoryvalue){ 
-      if(categoryvalue){ 
-        setDataValue(productAllData.filter(val => val.category === categoryvalue)) 
-      }
-      else{ 
-        setDataValue(productAllData) 
-      }
-    }
-    else{ 
-      setDataValue(productAllData) 
-    }
-  }
-
-  useEffect(()=>{
-    dataSet()
-  }, [productAllData])
-
-
-  return (
-    <>
-      <Helmet>
-        <title> Dashboard: Products | Minimal UI </title>
-      </Helmet>
-
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <Typography variant="h4" gutterBottom>
-            Product
-          </Typography>
-          <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />}>
-            <Link className='text-white ' to="/dashboard/add-product">Add New</Link>
-          </Button>
-        </Stack> 
-      </Container>
-
-      <Container className=' '>
-          <div className='d-flex align-items-center justify-content-between felx-wrap bg-lightgray rounded-top p-3'>
-            <div>
-              <form>
-                <input type='text' onChange={e=>searchfunc(e.target.value)} placeholder='Search' className='form-control' />
-              </form>
-            </div>
-            <div>
-              <div className='d-flex align-items-center '>
-                  <p htmlFor="" className='mb-0 me-2'>Category : </p>
-                  <form action="">                  
-                  <select name="" id="" onChange={e=>dataSet(e.target.value)} className='border-0 rounded p-1'>
-                    <option value="">All</option>
-                    {categoryAllData.map((cv, i)=>{
-                      return(
-                        <option value={cv.category} className='text-capitalize' key={i}>{cv.category} </option>
-                      )
-                    })} 
-                  </select>
-                  </form>
-
-              </div>
-            </div>  
-          </div>
-      </Container>
-      <Container>
-        {searchData ? <ProductDataList data ={searchData}/> : <ProductDataList data ={dataValue}/>} 
-      </Container>
-
-      
-
-    </>
-  );
+function filterProducts(products, category, search) {
+  const term = search.trim().toLowerCase();
+  return products.filter((item) => {
+    if (category && item.category !== category) return false;
+    if (!term) return true;
+    return [item.productName, item.sku, item.category, item.subcategory, item.subCategory,
+      item.character, item.subcharacter, item.shortDescription, item.description]
+      .some((field) => String(field ?? '').toLowerCase().includes(term));
+  });
 }
 
-export default  ProductsPage
+export default function ProductsPage() {
+  const dispatch = useDispatch();
+  const { data, isLoading, isError } = useSelector((state) => state.product);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const categories = useMemo(() => {
+    const names = data.map((item) => item.category).filter(Boolean);
+    if (category) names.push(category);
+    return Array.from(new Set(names)).sort();
+  }, [data, category]);
+  const matches = useMemo(() => filterProducts(data, category, search), [data, category, search]);
+
+  return (
+    <Container>
+      <Helmet><title>Products | Toynique Admin</title></Helmet>
+      <Stack spacing={2}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between">
+          <Typography variant="h4">Products</Typography>
+          <Button variant="contained" component={Link} to="/dashboard/add-product">Add product</Button>
+        </Stack>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+          <TextField fullWidth type="search" label="Search products or SKU" size="small"
+            value={search} onChange={(event) => setSearch(event.target.value)} />
+          <TextField select fullWidth label="Category" size="small" value={category}
+            onChange={(event) => setCategory(event.target.value)}>
+            <MenuItem value="">All categories</MenuItem>
+            {categories.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+          </TextField>
+          <Button disabled={!search && !category} onClick={() => { setSearch(''); setCategory(''); }}>Clear</Button>
+          <Button variant="outlined" disabled={isLoading} onClick={() => dispatch(productdata())}>
+            {isError ? 'Retry' : 'Refresh'}
+          </Button>
+        </Stack>
+        {isLoading && <Typography role="status">Loading catalogue…</Typography>}
+        {isError && <Alert severity="error">Could not load the catalogue. Retry to refresh products.</Alert>}
+        {!isLoading && !isError && (
+          <>
+            <Typography role="status">{matches.length} of {data.length} products</Typography>
+            {matches.length ? <ProductDataList data={matches} /> : (
+              <Alert severity="info">{data.length ? 'No products match these filters.' : 'No products in the catalogue.'}</Alert>
+            )}
+          </>
+        )}
+      </Stack>
+    </Container>
+  );
+}
