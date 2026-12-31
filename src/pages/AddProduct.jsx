@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 
 import { readPrice, changePrice, savePrice } from '../utils/productPricing';
+import { productIssue } from '../utils/productIssue';
 import { Url, awsFileUrl } from "../url/url";
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
@@ -21,6 +22,7 @@ const AddProduct = () => {
 
     const navigate = useNavigate()
     const dispatch = useDispatch()
+    const productAllData = useSelector(store => store.product.data)
     const categoryAllData = useSelector(store => store.category.data)
     const subcategoryAllData = useSelector(store => store.subcategory.data)
     const characterAllData = useSelector(store => store.character.data)
@@ -81,11 +83,11 @@ const AddProduct = () => {
     const formHandle = (e) => {
         const name = e.target.name
         const value = e.target.value 
-        setFormValue(prev => ({ ...prev, [name]: value }))
+        setFormValue(prev => ({ ...prev, [name]: value, ...(name === 'category' ? { subcategory: '' } : {}), ...(name === 'character' ? { subcharacter: '' } : {}) }))
     } 
     const fileHandle = async (e) => {
         const files = Array.from(e.target.files || []);
-        if (!files.length) return;
+        if (!files.length || imageBusy) return;
         e.target.value = '';
         const name = e.target.name;
         const uploadedFiles = [];
@@ -99,7 +101,8 @@ const AddProduct = () => {
                 if (file) {
                     const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type });
                     if (response.status === 200) {
-                        const { preSignedUrl, key } = response?.data;
+                        const { preSignedUrl, key } = response?.data || {};
+                        if (!preSignedUrl || !key) throw new Error('Incomplete upload authorization');
                         const responseFileSave = await axios.put(preSignedUrl, file, {
                             onUploadProgress: (progressEvent) => {
                                 const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -131,7 +134,7 @@ const AddProduct = () => {
     const thumbnailHandle = async (e) => {
         const file = e.target.files[0]
         const name = e.target.name
-        if (!file) return;
+        if (!file || imageBusy) return;
         setFormValue(prev => ({ ...prev, [name]: '' }));
         setUploadStatus(false);
         setUploadLoading(true)
@@ -139,7 +142,8 @@ const AddProduct = () => {
             if (file) {
                 const response = await axios.post(`${Url}/api/createPresignedUrl/products`, { fileName: file.name, fileType: file.type })
                 if (response.status === 200) {
-                    const { preSignedUrl, key } = response?.data
+                    const { preSignedUrl, key } = response?.data || {}
+                    if (!preSignedUrl || !key) throw new Error('Incomplete upload authorization')
                     const responseFileSave = await axios.put(preSignedUrl, file, {
                         onUploadProgress: (progressEvent) => {
                             const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -186,11 +190,14 @@ const AddProduct = () => {
             Swal.fire('Enter a valid MRP and a sale price between ₹1 and MRP, with up to two decimal places.')
             return
         }
+        const issue = productIssue({ ...formValue, ...prices }, Array.isArray(productAllData) ? productAllData : [])
+        if (issue) { Swal.fire({ icon: 'error', text: issue }); return }
+        if (!/^\d+$/.test(String(formValue.totalProduct)) || !Number.isSafeInteger(Number(formValue.totalProduct))) { Swal.fire('Enter whole-number stock.'); return }
         setLoading(true)
 
         // const { productName, height, width, depth, measurement, mrp, salePrice, discount, totalProduct, category, subcategory, sku, batch, shortDescription, replacement, altTag, character, subcharacter } = formValue
         if (descriptionValue ) {
-            const dataValue = { ...formValue, ...prices, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
+            const dataValue = { ...formValue, sku: formValue.sku.trim(), ...prices, "description": descriptionValue, "specification": specificationvalue, "keyFeature": keyvalue, "otherInfo": otherValue }
             try {
                 await axios.post(`${Url}/product/add`, dataValue).then((data) => {
                     Swal.fire({
@@ -208,17 +215,17 @@ const AddProduct = () => {
                 Swal.fire({
                     position: 'top-end',
                     icon: 'error',
-                    title: "Something Went Wrong",
+                    title: error?.response?.data?.message || 'Product creation failed',
                     showConfirmButton: false,
                     timer: 1500
                 })
-                console.log(error.message);
+                
                 setLoading(false)
             }
         }
         else {
             setLoading(false)
-            console.log("all fields are required ");
+            
             Swal.fire('All fields are required')
         }
 
