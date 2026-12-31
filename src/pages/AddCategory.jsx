@@ -19,7 +19,6 @@ import { subcategorydata } from '../redux/slice/subcategory'
 const AddCategory = () => { 
     const categoryalldata = useSelector(store => store.category.data)
     const [formValue, setFormValue] = useState({});
-    const [fileValue, setFileValue] = useState({})
     const [statusValue, setStatusValue] = useState("1");
     const [subCategoryData, setSubCategoryData] = useState({});
     const [catLoading, setCatLoading] = useState(false)
@@ -27,11 +26,6 @@ const AddCategory = () => {
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
-    const filehandle = (e)=>{
-        const file = e.target.files[0]
-        const name = e.target.name
-        setFileValue({...fileValue, [name]:file})
-    }
     const formhandle = (e)=>{
         const name = e.target.name
         const value = e.target.value 
@@ -41,15 +35,14 @@ const AddCategory = () => {
     const submit = async (e)=>{
         e.preventDefault();
         setCatLoading(true)
-        const data = {...formValue} 
-        const formData = new FormData()
-        formData.append("category", data.category)  
+        const data = { category: formValue.category?.trim() }
+        if (!data.category) { setCatLoading(false); return }
         try {
-            await axios.post(`${Url}/category`, formData).then((e)=>{
+            await axios.post(`${Url}/api/category/create`, data).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
-                    title: 'Accout Create Success',
+                    title: 'Category created successfully',
                     showConfirmButton: false,
                     timer: 1500
                   })
@@ -60,7 +53,7 @@ const AddCategory = () => {
             })
         } catch (error) {
             setCatLoading(false)
-            console.log(error);
+            Swal.fire({ icon: 'error', title: 'Unable to create category', text: error?.response?.data?.message || 'Please try again.' });
         }
         setCatLoading(false)
     }
@@ -77,11 +70,11 @@ const AddCategory = () => {
         try {
             const {category, subcategory, status} = data
             if(category && subcategory && status){
-            await axios.post(`${Url}/subcategory`, data).then((e)=>{
+            await axios.post(`${Url}/api/subcategory/create`, data).then((e)=>{
                 Swal.fire({
                     position: 'top-end',
                     icon: 'success',
-                    title: 'Accout Create Success',
+                    title: 'Subcategory created successfully',
                     showConfirmButton: false,
                     timer: 1500
                   })
@@ -96,9 +89,8 @@ const AddCategory = () => {
             }
         } catch (error) {
             setSubCatLoading(false)
-            console.log(error);
-            console.log("subcategory not create");
-        }
+            Swal.fire({ icon: 'error', title: 'Unable to create subcategory', text: error?.response?.data?.message || 'Please try again.' });
+                    }
     }
     
 
@@ -115,23 +107,22 @@ const AddCategory = () => {
                 <h2 className="text-capitalize">Add new Category</h2>
             </div>
             <div className="">
-                <form action="">
+                <form action="" onSubmit={submit}>
                     <div className="row align-items-end">
                         
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
-                                <p className="mb-0 fw-bold">Image</p>
-                                <input type="file" name="categoryimage" onChange={e=>filehandle(e)} className="form-control" />
+                                <p className="mb-0 text-muted">Category banner can be added after creation from Category Management.</p>
                             </div>
                         </div>
                         <div className="col-lg-4 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Category Name</p>
-                                <input type="text" name="category" value={formValue.category} onChange={e=>formhandle(e)} className="form-control" />
+                                <input type="text" name="category" value={formValue.category || ""} onChange={e=>formhandle(e)} className="form-control" required />
                             </div>
                         </div>
                         <div className="col-lg-4 col-12 mb-2 ">
-                            <button className="btn btn-primary" disabled={catLoading} onClick={e=>submit(e)}>{catLoading? "saving..." : "Save"}</button>
+                            <button className="btn btn-primary" type="submit" disabled={catLoading}>{catLoading? "saving..." : "Save"}</button>
                         </div>
                     </div>
                 </form>
@@ -142,14 +133,14 @@ const AddCategory = () => {
                 <h2 className="text-capitalize">Add new Sub Category</h2>
             </div>
             <div className="">
-                <form action="">
+                <form action="" onSubmit={subCategorySubmit}>
                     <div className="row align-items-end">
                         
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Choose Category</p>
-                                <select name="category" id="" className="form-select" onChange={e => subcategoryformhandle(e)}>
-                                    <option disabled selected>Select</option>
+                                <select name="category" id="" value={subCategoryData.category || ""} className="form-select" onChange={e => subcategoryformhandle(e)} required>
+                                    <option disabled value="">Select</option>
                                     {categoryalldata.map((value, i)=>{
                                         return(
                                             <option value={value.category} key={i}>{value.category}</option>
@@ -162,7 +153,7 @@ const AddCategory = () => {
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
                             <div className="form-group">
                                 <p className="mb-0 fw-bold">Sub Category Name</p>
-                                <input type="text" className="form-control" name="subcategory" onChange={e => subcategoryformhandle(e)} />
+                                <input type="text" className="form-control" name="subcategory" value={subCategoryData.subcategory || ""} onChange={e => subcategoryformhandle(e)} required />
                             </div>
                         </div>
                         <div className="col-lg-3 col-md-6 col-12 mb-2">
@@ -175,7 +166,7 @@ const AddCategory = () => {
                             </div>
                         </div>
                         <div className="col-lg-3 col-md-6 col-12 mb-2 ">
-                            <button className="btn btn-primary" disabled={subCatLoading} onClick={ e => subCategorySubmit(e)}>
+                            <button className="btn btn-primary" type="submit" disabled={subCatLoading}>
                             {subCatLoading? "saving..." : "Save"}
                             </button>
                         </div>

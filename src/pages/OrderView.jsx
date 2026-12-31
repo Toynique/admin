@@ -1,175 +1,116 @@
-import React, { useEffect, useState } from 'react'
-import { Button, Container, Stack, Typography } from '@mui/material';
-import { useParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import { Url } from '../url/url';
 
-const OrderView = () => {
-  const { orderId } = useParams()
-  const productAllData = useSelector(d => d.product.data)
-  const orderAllData = useSelector(d => d.order.data)
-  const [order, setOrder] = useState()
+import { billLabel, inferredInr } from '../utils/orderBill';
+import { currentChannels } from '../utils/shipmentMessages';
 
-  const productFind = (productID) => {
-    const dt = productAllData.find(val => val._id === productID)
-    // console.log(dt);
-    return dt
-  }
-  const orderFind = async (odrId) => {
-    if (odrId) {
-      // const dt = orderAllData.find(val => val._id === odrId)  
-      // console.log("order", dt);
-      const response = await axios.get(`${Url}/api/order/admin/${odrId}`)
-      setOrder(response.data)
-      // if(dt){  
-      //   setOrder(dt)  
-      // }
-    }
-  }
-
-  const formatTime = (dateString) => {
-    const date = new Date(dateString);
-    let hours = date.getHours();
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const amPm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12;
-    hours = String(hours).padStart(2, '0');
-    return `${hours}:${minutes} ${amPm}`;
-  }
-
-  const formatedDate = (date) => {
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return new Date(date).toLocaleDateString('en-IN', options);
-  } 
-
-  useEffect(() => {
-    orderFind(orderId)
-  }, [])
-
-  return (
-    order ?
-      <>
-        <Container>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-            <Typography variant="h4" gutterBottom>
-              OrderId : {orderId}
-            </Typography>
-          </Stack>
-        </Container>
-
-        <Container>
-          <div className="row">
-            <div className="col-4">
-              <h5>Order Details</h5>
-              <div>
-                <p className='text-capitalize'> <span className='text-muted fw-bold '>User</span> : {order.address.receiver}</p>
-                <p > <span className='text-muted fw-bold'>Total Price</span>  : &#8377; {Number(order.totalproductPrice) - Number(order.offerDiscount) + Number(order.diliveryCharge)}</p>
-                <p > <span className='text-muted fw-bold'>Order Date</span> : {new Date(order.createdAt).toLocaleString()}</p>
-                <p > <span className='text-muted fw-bold'>Payment Type</span> : {order.paymentType === "cod" ? "Cash on delivery" : "Online"}</p>
-                 {order.paymentProvider === 'razorpay' && (
-                  <p>Razorpay {order.razorpayPaymentId || order.razorpayOrderId || 'awaiting payment'}</p>
-                )}
-                {order.paymentReviewId && <p role="alert">Payment needs review. Do not dispatch.</p>}
-                {order.paymentStatus &&
-                  <p > <span className='text-muted fw-bold'>Payment Status </span>: {order.paymentStatus}</p>}
-                
-              </div>
-            </div>
-            <div className="col-4">
-              <h5>Address Details</h5>
-              <div>
-                <p className='text-capitalize'> <span className='text-muted fw-bold'>Receiver Name</span> : {order.address.receiver}</p>
-                <div className='d-flex gap-2'> <span className='text-muted fw-bold'>Receiver Phone</span> :
-                  <span>
-                    <p className='mb-1'>{order.address.country.code} {order.address.primaryNumber}</p>
-                    {order.address.secondaryNumber ?
-                      <p className='mb-1'>{order.address.country.code} {order.address.secondaryNumber}</p> : null}
-                  </span>
-                </div>
-                <p> <span className='text-muted fw-bold'>Address</span> : {order.address.address}</p>
-                {order.address.nearBy ?
-                  <p> <span className='text-muted fw-bold'>Near by</span> : {order.address.nearBy}</p> : null}
-                <p> <span className='text-muted fw-bold'>City</span> : {order.address.city}</p>
-                <p> <span className='text-muted fw-bold'>State</span> : {order.address.state}</p>
-                <p> <span className='text-muted fw-bold'>Pincode</span> : {order.address.pincode}</p>
-
-
-
-              </div>
-            </div>
-            <div className="col-4">
-            <div className=''>
-                  <h5 className='mb-2'>Order Status</h5>
-                  {order.orderStatus?.map((orderStatusValue) => (
-                    <div className='borderNotLast pb-3 ps-3 position-relative'>
-                      <span className='dot' />
-                      <div className='orderStatus'>
-                      <p className=' mb-0 text-capitalize'>{orderStatusValue.status}</p>
-                      {/* <small className='fs-12 text-muted'>{formatTime(orderStatusValue.time)}</small> <br /> */}
-                      <small className='fs-12 text-muted'>{formatedDate(orderStatusValue.time)}  <span className='text-secondary ps-2'> ( {formatTime(orderStatusValue.time)} ) </span></small>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-            </div>
-          </div>
-        </Container>
-
-        <Container>
-          <div className="row">
-            <div className="col-12">
-              <h5>Product Details</h5>
-              <table className="table table-striped table-bordered">
-                <thead>
-                  <tr>
-                    <th>S.No.</th>
-                    <th>Product</th>
-                    <th>Product Name</th>
-                    <th>Price</th>
-                    <th>Quantity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order && order?.product.map((productValue, index) => {
-                    const product = productFind(productValue.productId)
-                    return (
-                      <tr key={index}>
-                        <td>{index + 1}</td>
-                        <td>
-                          <img src={product?.thumbnailImage} alt="product" width={50} />
-                        </td>
-                        {/* <td>{product.productName}</td> */}
-                        <td>
-                          <div>
-                            <div className="d-flex align-items-top gap-2">
-                              <span className='text-muted fw-bold'>Product</span> :
-                              <p className='mb-0'>{product?.productName}</p>
-                            </div>
-                            <div className="d-flex align-items-top gap-2">
-                              <span className='text-muted fw-bold'>SKU</span> :
-                              <p className='mb-0'>{product?.sku}</p>
-                            </div>
-                            <div className="d-flex align-items-top gap-2">
-                              <span className='text-muted fw-bold'>Batch</span> :
-                              <p className='mb-0'>{product?.batch}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td>{productValue.price}</td>
-                        <td>{productValue.productQuantity}</td>
-                      </tr>
-                    )
-                  }
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </Container>
-
-      </> : null
-  )
+function matchesOrder(row, id) {
+  return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
 }
 
+async function readOrder(id, filters) {
+  const path = `/api/order/admin/${encodeURIComponent(id)}`
+  try {
+    const { data } = await axios.get(`${Url}${path}`, { timeout: 15000 })
+    if (matchesOrder(data, id)) return { data, fromList: false }
+    if (typeof data !== 'string' || !/^\s*<(?:!doctype html|html)/i.test(data)) throw new Error('Invalid order response')
+  } catch (err) {
+    const { status, data } = err.response || {}
+    if (status !== 404 || (data && typeof data !== 'string')) throw err
+  }
+
+  const { startDate = '', endDate = '', currentOrderStatus = 'all', page = 1, limit = 50 } = filters || {}
+  const response = await axios.get(`${Url}/api/order/filterOrder`, {
+    params: { startDate, endDate, currentOrderStatus, page, limit }, timeout: 15000,
+  })
+  const rows = response.data?.data
+  const matches = Array.isArray(rows) ? rows.filter(row => matchesOrder(row, id)) : []
+  if (matches.length !== 1) throw new Error('Order unavailable on this page')
+  return { data: matches[0], fromList: true }
+}
+
+const OrderView = () => {
+  const { orderId } = useParams()
+  const filters = useLocation().state?.orderFilters
+  const [fromList, setFromList] = useState(false)
+  const navigate = useNavigate()
+  const productData = useSelector(d => d.product.data)
+  const productAllData = Array.isArray(productData) ? productData : []
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const requestSequence = useRef(0)
+
+  const productFind = (productID) => productAllData.find(val => val._id === productID)
+  const orderFind = useCallback(async () => {
+    requestSequence.current += 1
+    const requestId = requestSequence.current
+    if (!orderId) { setOrder(null); setError('Order reference is missing.'); setLoading(false); return }
+    setLoading(true); setError('')
+    try {
+      const response = await readOrder(orderId, filters)
+      if (requestId !== requestSequence.current) return
+      setFromList(response.fromList)
+      setOrder(response.data)
+    } catch (requestError) {
+      if (requestId !== requestSequence.current) return
+      setOrder(null)
+      setError([401, 403].includes(requestError.response?.status) ? 'You need administrator access to view this order.' : 'Unable to verify this order. Refresh the orders list and open it again.')
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false)
+    }
+  }, [orderId, filters])
+  useEffect(() => {
+    orderFind()
+    return () => {
+      requestSequence.current += 1
+    }
+  }, [orderFind])
+
+  const formatDate = value => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
+  }
+  const formatTime = value => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? 'Time unavailable' : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  }
+  if (loading) return <Container sx={{ py: 6 }}><Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading order details…</Typography></Stack></Container>
+  if (error || !order) return <Container sx={{ py: 4 }}><Alert severity="error" sx={{ mb: 2 }}>{error || 'Order not found.'}</Alert><Stack direction="row" spacing={2}><Button variant="contained" onClick={orderFind}>Retry</Button><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Container>
+
+  const shipmentHistory = order.dispatchNotifications
+  const channels = currentChannels(shipmentHistory)
+  const address = order.address || {}
+  const countryCode = address.country?.code || ''
+  return <>
+    <Container sx={{ mb: 3 }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack>
+      {shipmentHistory?.startedAt && (
+        <section aria-label="Shipment notifications" className="border rounded p-3 mb-3">
+          <Typography variant="h6">Shipment notifications</Typography>
+          {['email', 'whatsapp'].map(channel => (
+            <div key={channel}>
+              {channel === 'email' ? 'Email' : 'WhatsApp'} — {String(channels[channel] || 'unconfirmed')}
+              {shipmentHistory[channel]?.at && ` · ${formatDate(shipmentHistory[channel].at)} ${formatTime(shipmentHistory[channel].at)}`}
+            </div>
+          ))}
+          <small>Submitted means the provider accepted the message. Delivery is unconfirmed.</small>
+          <Button onClick={orderFind}>Refresh status</Button>
+        </section>
+      )}
+      {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
+      {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
+      <div className="row">
+        <div className="col-4"><h5>Order Details</h5><p><strong>User:</strong> {address.receiver || '—'}</p><p><strong>Total Price:</strong> {billLabel(order)}</p><p><strong>Order Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : '—'}</p><p><strong>Payment Type:</strong> {order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'}</p><p><strong>Payment Status:</strong> {order.paymentStatus || '—'}</p>{order.paymentProvider === 'razorpay' && <p>Razorpay {order.razorpayPaymentId || order.razorpayOrderId || 'awaiting payment'}</p>}{order.paymentReviewId && <Alert severity="warning">Payment needs review. Do not dispatch.</Alert>}</div>
+        <div className="col-4"><h5>Address Details</h5><p><strong>Receiver:</strong> {address.receiver || '—'}</p><p><strong>Phone:</strong> {[address.primaryNumber,address.secondaryNumber].filter(Boolean).map(number => `${countryCode} ${number}`).join(' / ') || '—'}</p><p><strong>Address:</strong> {address.address || '—'}</p>{address.nearBy && <p><strong>Nearby:</strong> {address.nearBy}</p>}<p><strong>City:</strong> {address.city || '—'}</p><p><strong>State:</strong> {address.state || '—'}</p><p><strong>Pincode:</strong> {address.pincode || '—'}</p></div>
+        <div className="col-4"><h5>Order Status</h5>{(Array.isArray(order.orderStatus)?order.orderStatus:[]).map((status,index)=><div key={status._id || `${status.status}-${index}`} className="borderNotLast pb-3 ps-3 position-relative"><span className="dot"/><div className="orderStatus"><p className="mb-0 text-capitalize">{status.status || 'Status update'}</p><small className="fs-12 text-muted">{formatDate(status.time)} ({formatTime(status.time)})</small></div></div>)}{!order.orderStatus?.length && <Typography color="text.secondary">No status history available.</Typography>}</div>
+      </div>
+    </Container>
+    <Container><h5>Product Details</h5><div style={{overflowX:'auto'}}><table className="table table-striped table-bordered"><thead><tr><th>S.No.</th><th>Product</th><th>Product Name</th><th>Price</th><th>Quantity</th></tr></thead><tbody>{(Array.isArray(order.product)?order.product:[]).map((item,index)=>{const product=productFind(item.productId);return <tr key={item._id || `${item.productId}-${index}`}><td>{index+1}</td><td>{product?.thumbnailImage?<img src={product.thumbnailImage} alt={product.productName || 'Product'} width={50}/>: '—'}</td><td><div><div><strong>Product:</strong> {product?.productName || item.productName || 'Product details unavailable'}</div><div><strong>SKU:</strong> {product?.sku || item.sku || '—'}</div><div><strong>Batch:</strong> {product?.batch || '—'}</div></div></td><td>{item.price ?? '—'}</td><td>{item.productQuantity ?? '—'}</td></tr>})}{!order.product?.length && <tr><td colSpan="5">No product lines found.</td></tr>}</tbody></table></div></Container>
+  </>
+}
 export default OrderView
