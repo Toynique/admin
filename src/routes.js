@@ -23,6 +23,7 @@ import AddBanner from './pages/AddBanner';
 import Order from './pages/Order';
 import OrderView from './pages/OrderView';
 import ResetPassword from './pages/ResetPassword';
+import InventoryPage from './pages/InventoryPage';
 
 // ----------------------------------------------------------------------
 
@@ -36,6 +37,7 @@ export default function Router() {
         { path: 'app', element: <DashboardAppPage /> }, 
         { path: 'user', element: <User/>},
         { path: 'products', element: <ProductsPage /> },
+        { path: 'inventory', element: <InventoryPage /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
         { path: 'category', element: <Category/> },

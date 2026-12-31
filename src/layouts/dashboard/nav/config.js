@@ -26,6 +26,7 @@ const navConfig = [
     path: '/dashboard/products',
     icon: icon('ic_cart'),
   },
+  { title: 'inventory', path: '/dashboard/inventory', icon: icon('ic_category') },
   {
     title: 'category',
     path: '/dashboard/category',
