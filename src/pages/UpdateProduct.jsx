@@ -241,6 +241,7 @@ const UpdateProduct = () => {
                     Swal.fire({ icon: 'warning', title: 'Save paused', text: 'The product changed or could not be verified. Copy your edits and reload before saving.' })
                     return
                 }
+                if (!samePhotos(original, formValue)) dataValue.expectedImages = original.images;
                 if (samePhotos(original, formValue)) {
                     delete dataValue.images
                     delete dataValue.thumbnailImage

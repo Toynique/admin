@@ -104,6 +104,7 @@ const EditProduct = () => {
                 height, width, depth, measurement, shortDescription: shortDescription.trim(), replacement,
                 altTag: formValue.altTag || '', thumbnailImage: nextThumbnail,
                 images: [...(Array.isArray(oldImages) ? oldImages : []), ...newlyUploadedImages],
+                expectedImages: Array.isArray(oldImages) ? oldImages : [],
                 character: formValue.character || '', subcharacter: formValue.subcharacter || ''
             };
             await axios.post(`${Url}/product/update/${id}`, payload, { headers: { 'Content-Type': 'application/json' } });
