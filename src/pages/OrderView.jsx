@@ -33,6 +33,22 @@ async function readOrder(id, filters) {
   return { data: matches[0], fromList: true }
 }
 
+// Opens the server's GST invoice in a new tab, ready to print.
+async function openInvoice(id) {
+  const tab = window.open('', '_blank')
+  try {
+    const { data } = await axios.get(`${Url}/api/invoice/${id}`, { responseType: 'blob', timeout: 60000 })
+    const url = window.URL.createObjectURL(data)
+    if (tab) tab.location = url
+    else Object.assign(document.createElement('a'), { href: url, download: `invoice-${id}.pdf` }).click()
+  } catch (error) {
+    tab?.close()
+    const reply = error.response?.data
+    const message = reply instanceof Blob ? await reply.text().then(JSON.parse).then(body => body.message).catch(() => '') : ''
+    window.alert(message || 'Unable to open the invoice. Please try again.')
+  }
+}
+
 const OrderView = () => {
   const { orderId } = useParams()
   const filters = useLocation().state?.orderFilters
@@ -43,6 +59,7 @@ const OrderView = () => {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [printing, setPrinting] = useState(false)
   const requestSequence = useRef(0)
 
   const productFind = (productID) => productAllData.find(val => val._id === productID)
@@ -88,7 +105,7 @@ const OrderView = () => {
   const countryCode = address.country?.code || ''
   return <>
     <Container sx={{ mb: 3 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Stack direction="row" spacing={1}>{['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}<Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Stack>
       {shipmentHistory?.startedAt && (
         <section aria-label="Shipment notifications" className="border rounded p-3 mb-3">
           <Typography variant="h6">Shipment notifications</Typography>
