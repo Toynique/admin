@@ -24,6 +24,7 @@ import Order from './pages/Order';
 import OrderView from './pages/OrderView';
 import ResetPassword from './pages/ResetPassword';
 import InventoryPage from './pages/InventoryPage';
+import Reviews from './pages/Reviews';
 
 // ----------------------------------------------------------------------
 
@@ -38,6 +39,7 @@ export default function Router() {
         { path: 'user', element: <User/>},
         { path: 'products', element: <ProductsPage /> },
         { path: 'inventory', element: <InventoryPage /> },
+        { path: 'reviews', element: <Reviews /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
         { path: 'category', element: <Category/> },

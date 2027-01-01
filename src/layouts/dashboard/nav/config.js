@@ -32,6 +32,7 @@ const navConfig = [
     path: '/dashboard/category',
     icon: icon('ic_category'),
   },
+  { title: 'reviews', path: '/dashboard/reviews', icon: icon('ic_blog') },
   {
     title: 'blog',
     path: '/dashboard/blog',
