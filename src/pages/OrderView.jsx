@@ -49,6 +49,12 @@ async function openInvoice(id) {
   }
 }
 
+// The steps after the courier collects a parcel. The server only accepts them in this order.
+const NEXT_STEP = {
+  dispatched: { status: 'out for delivery', label: 'Out for delivery' },
+  'out for delivery': { status: 'delivered', label: 'Mark as delivered' },
+}
+
 const OrderView = () => {
   const { orderId } = useParams()
   const filters = useLocation().state?.orderFilters
@@ -88,6 +94,19 @@ const OrderView = () => {
     }
   }, [orderFind])
 
+  const [saving, setSaving] = useState(false)
+  const advance = async step => {
+    if (!window.confirm(`Order #${orderId}: ${step.label}? This cannot be undone.`)) return
+    setSaving(true)
+    try {
+      await axios.put(`${Url}/api/order/dispatch`, { orderId: Number(orderId), status: step.status }, { timeout: 30000 })
+    } catch (requestError) {
+      window.alert(requestError.response?.data?.message || 'The update could not be confirmed. Check the status before trying again.')
+    }
+    await orderFind()
+    setSaving(false)
+  }
+
   const formatDate = value => {
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -105,7 +124,7 @@ const OrderView = () => {
   const countryCode = address.country?.code || ''
   return <>
     <Container sx={{ mb: 3 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Stack direction="row" spacing={1}>{['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}<Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Stack>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Stack direction="row" spacing={1}>{NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}{['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}<Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Stack>
       {shipmentHistory?.startedAt && (
         <section aria-label="Shipment notifications" className="border rounded p-3 mb-3">
           <Typography variant="h6">Shipment notifications</Typography>
