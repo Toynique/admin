@@ -144,20 +144,20 @@ const Order = () => {
     try {
       const paid = order.paymentType === 'prepaid' && order.paymentStatus === 'success'
       const { isConfirmed, value } = await Swal.fire({
-        icon: 'warning', titleText: `Reject order #${order._id}?`,
+        icon: 'warning', titleText: `Cancel order #${order._id}?`,
         text: paid
           ? 'The money paid online will be refunded to the customer, and the customer will be emailed. This cannot be undone.'
           : 'The order will be cancelled and the customer will be emailed. This cannot be undone.',
-        input: 'text', inputLabel: 'Reason (the customer can see this)', inputValue: 'Rejected by the shop', inputAttributes: { maxlength: '200' },
-        showCancelButton: true, confirmButtonText: 'Reject order', confirmButtonColor: '#d33', cancelButtonText: 'Keep order', focusCancel: true,
+        input: 'text', inputLabel: 'Reason (the customer can see this)', inputValue: 'Cancelled by the shop', inputAttributes: { maxlength: '200' },
+        showCancelButton: true, confirmButtonText: 'Yes, cancel it', confirmButtonColor: '#d33', cancelButtonText: 'Keep order', focusCancel: true,
       })
       if (!isConfirmed) return
       try {
         const { data } = await axios.put(`${Url}/api/order/reject`, { orderId: order._id, reason: value }, { timeout: 30000 })
-        await Swal.fire({ icon: data.refund === 'manual' ? 'warning' : 'success', titleText: `Order #${order._id} rejected`,
+        await Swal.fire({ icon: data.refund === 'manual' ? 'warning' : 'success', titleText: `Order #${order._id} cancelled`,
           text: data.refund === 'manual' ? 'The automatic refund did not go through. Check care@ for what to refund.' : data.refund === 'started' ? 'The refund has been started.' : '' })
       } catch (error) {
-        await Swal.fire({ icon: 'error', titleText: `Order #${order._id} was not confirmed as rejected`, text: error.response?.data?.message || 'Refresh and check its status before trying again.' })
+        await Swal.fire({ icon: 'error', titleText: `Order #${order._id} was not confirmed as cancelled`, text: error.response?.data?.message || 'Refresh and check its status before trying again.' })
       }
       fetchOrderData()
     } finally {
@@ -360,7 +360,7 @@ const Order = () => {
                           )
                         }
                         {['pending', 'confirmed', 'processing'].includes(orderValue.currentOrderStatus) && !orderValue.paymentReviewId && (
-                          <button className='btn btn-outline-danger btn-sm' disabled={updating} onClick={() => rejectOrder(orderValue)}>Reject</button>
+                          <button className='btn btn-outline-danger btn-sm' disabled={updating} onClick={() => rejectOrder(orderValue)}>{orderValue.currentOrderStatus === 'processing' ? 'Cancel order' : 'Reject'}</button>
                         )}
                         {
                           orderValue.currentOrderStatus === 'processing' && !orderValue.paymentReviewId && (orderValue.paymentType === 'cod' || orderValue.paymentStatus === 'success') && (
