@@ -38,15 +38,15 @@ export default async function updateOrder(order, dispatch, send, dialog, refresh
     return
   }
   const confirmation = await dialog({
-    titleText: dispatch ? `Dispatch order #${orderId}?` : `Accept order #${orderId}?`,
+    titleText: dispatch ? `Has the courier collected order #${orderId}?` : `Accept order #${orderId}?`,
     text: dispatch
-      ? 'Confirm only after handing the parcel to the carrier. This marks the order as shipped and may notify the customer.'
-      : 'This moves the order to Ready to Ship.',
+      ? 'Confirm only if the parcel has left with the courier. The customer will see it as Shipped and may be emailed. You cannot undo this from the panel.'
+      : 'This moves the order to Ready to Ship. The customer will see it as Being packed.',
     icon: 'warning',
     showCancelButton: true,
     focusCancel: true,
     cancelButtonText: 'Cancel',
-    confirmButtonText: dispatch ? 'Confirm Dispatch' : 'Accept Order',
+    confirmButtonText: dispatch ? 'Yes, courier has it' : 'Accept Order',
   })
   if (!confirmation.isConfirmed) return
 
