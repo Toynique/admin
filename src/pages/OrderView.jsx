@@ -153,6 +153,7 @@ const OrderView = () => {
     </PageHead>
     {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
     {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}{order.refund?.status === 'manual' ? ' The automatic refund failed: refund by hand.' : ''}</Alert>}
+    {order.currentOrderStatus === 'cancelled' && (order.orderStatus || []).some(entry => entry.status === 'dispatched') && <Alert severity="error" sx={{ mb: 2 }}>Cancelled after dispatch. Ask the courier to bring the parcel back, and add the toys back to stock when they arrive.</Alert>}
     {!isReturned(order) && order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
     {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
     {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
