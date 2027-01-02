@@ -9,6 +9,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 
 import { Url, orderStatusMessage } from '../url/url';
 import updateOrder from '../utils/updateOrder';
+import { cancelLabel } from '../utils/cancelLabel';
 
 import PageHead from '../components/page/PageHead';
 import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
@@ -157,6 +158,10 @@ const Order = () => {
         const { data } = await axios.put(`${Url}/api/order/reject`, { orderId: order._id, reason: value }, { timeout: 30000 })
         await Swal.fire({ icon: data.refund === 'manual' ? 'warning' : 'success', titleText: `Order #${order._id} cancelled`,
           text: data.refund === 'manual' ? 'The automatic refund did not go through. Check care@ for what to refund.' : data.refund === 'started' ? 'The refund has been started.' : '' })
+        // The order stays in view, marked as rejected, until the list is next loaded.
+        const entry = { status: 'cancelled', by: 'store', reason: value, time: new Date().toISOString() }
+        setOrderAllData(rows => rows.map(row => (row._id === order._id ? { ...row, currentOrderStatus: 'cancelled', orderStatus: [...(row.orderStatus || []), entry] } : row)))
+        return
       } catch (error) {
         await Swal.fire({ icon: 'error', titleText: `Order #${order._id} was not confirmed as cancelled`, text: error.response?.data?.message || 'Refresh and check its status before trying again.' })
       }
@@ -254,7 +259,7 @@ const Order = () => {
                       <td data-label="Bill" className="tq-num">{billLabel(orderValue)}</td>
                       <td data-label="Items">{orderValue.product.length}</td>
                       <td data-label="Payment"><span className={`tq-pill ${tone}`}>{text}</span></td>
-                      <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`}>{statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
+                      <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`} style={orderValue.currentOrderStatus === 'cancelled' ? { textTransform: 'none' } : undefined}>{orderValue.currentOrderStatus === 'cancelled' ? cancelLabel(orderValue) : statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
                       {currentOrderStatus === 'cancelled' && <td data-label="Reason">{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>}
                       <td data-label="Actions">
                         <div className="tq-actions">

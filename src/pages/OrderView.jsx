@@ -8,6 +8,7 @@ import PageHead from '../components/page/PageHead';
 
 import { billLabel, inferredInr } from '../utils/orderBill';
 import { currentChannels } from '../utils/shipmentMessages';
+import { cancelLabel } from '../utils/cancelLabel';
 import { riskyOrders } from '../utils/insights';
 
 function matchesOrder(row, id) {
@@ -156,7 +157,7 @@ const OrderView = () => {
       <div className="tq-panel"><h2>Deliver to</h2>{facts([['Receiver', address.receiver || '—'], ['Phone', phones || '—'], ['Address', address.address || '—'], ['Nearby', address.nearBy], ['City and state', [address.city, address.state].filter(Boolean).join(', ') || '—'], ['Pincode', address.pincode || '—']])}
         <button type="button" className="tq-btn" style={{ marginTop: 12 }} onClick={copyAddress}>{copied ? 'Address copied' : 'Copy address for courier'}</button></div>
       <div className="tq-panel"><h2>Progress</h2>
-        {steps.length ? <ol className="tq-steps">{steps.map((status, index) => <li key={status._id || `${status.status}-${index}`}>{status.status || 'Status update'}<span className="tq-sub">{formatDate(status.time)}, {formatTime(status.time)}</span></li>)}</ol> : <span className="tq-sub">No status history yet.</span>}</div>
+        {steps.length ? <ol className="tq-steps">{steps.map((status, index) => <li key={status._id || `${status.status}-${index}`}>{status.status === 'cancelled' ? cancelLabel(order) : status.status || 'Status update'}<span className="tq-sub">{formatDate(status.time)}, {formatTime(status.time)}</span></li>)}</ol> : <span className="tq-sub">No status history yet.</span>}</div>
     </div>
     {shipmentHistory?.startedAt && (
       <section aria-label="Shipment notifications" className="tq-panel">
