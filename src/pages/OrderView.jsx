@@ -3,7 +3,7 @@ import { Alert, Button, CircularProgress, Container, Stack, Typography } from '@
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
 import axios from 'axios';
-import { markRefundSent, sendRefund } from '../utils/refunds';
+import { choiceOverdue, markRefundSent, recordChoice, sendRefund } from '../utils/refunds';
 import { Url } from '../url/url';
 import PageHead from '../components/page/PageHead';
 import ReturnParcel from '../components/ReturnParcel';
@@ -144,7 +144,7 @@ const OrderView = () => {
   const owed = order.refund?.amountPaise ? `₹${(order.refund.amountPaise / 100).toLocaleString('en-IN')}` : ''
   const refundNote = !order.refund?.status ? ''
     : order.refund.status === 'awaiting_admin' ? `Refund of ${owed} due. Nothing is sent until you choose below.`
-    : order.refund.status === 'awaiting_choice' ? `Refund of ${owed} due. Waiting for the customer to choose where it goes.`
+    : order.refund.status === 'awaiting_choice' ? choiceOverdue(order) ? `Refund of ${owed} due. The customer has not chosen in 48 hours. Contact them, then record their choice below.` : `Refund of ${owed} due. Waiting for the customer to choose where it goes (48 hours).`
       : order.refund.status === 'paid' ? `Refund of ${owed} sent by hand. Reference ${order.refund.reference}.`
       : order.refund.status === 'credited' ? `Refund of ${owed} added to the customer’s Toynique Credits.`
         : order.refund.status === 'manual' ? `Send ${owed} by hand${order.refund.to === 'bank' ? (order.refund.account ? ` to UPI ID ${order.refund.account}` : ' by UPI or bank transfer') : ': the automatic refund failed'}.`
@@ -165,6 +165,10 @@ const OrderView = () => {
     {order.refund?.status === 'awaiting_admin' && <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap' }}>
       <Button variant="contained" disabled={saving} onClick={() => refund(() => sendRefund(order, 'original'))}>Refund to original payment method</Button>
       <Button variant="outlined" disabled={saving} onClick={() => refund(() => sendRefund(order, 'credits'))}>Refund as Toynique Credits</Button>
+    </Stack>}
+    {choiceOverdue(order) && <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap' }}>
+      <Button variant="contained" disabled={saving} onClick={() => refund(() => recordChoice(order, 'bank'))}>Customer chose UPI transfer</Button>
+      <Button variant="outlined" disabled={saving} onClick={() => refund(() => recordChoice(order, 'credits'))}>Customer chose Toynique Credits</Button>
     </Stack>}
     {order.refund?.status === 'manual' && <Button variant="outlined" sx={{ mb: 2 }} disabled={saving} onClick={() => refund(() => markRefundSent(order))}>Mark refund as sent</Button>}
     {order.codPay?.paidAt && order.currentOrderStatus !== 'cancelled' && !isReturned(order) && <Alert severity="error" sx={{ mb: 2 }}>Paid online after dispatch. Make sure the courier collects no cash.</Alert>}

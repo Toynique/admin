@@ -33,3 +33,22 @@ export async function markRefundSent(order) {
   }
   return true;
 }
+
+// The customer has 48 hours to choose. After that the shop records what they confirmed.
+export const choiceOverdue = order => order.refund?.status === 'awaiting_choice' && Date.now() - new Date(order.refund.at).getTime() >= 48 * 60 * 60 * 1000;
+
+export async function recordChoice(order, choice) {
+  let upi = '';
+  if (choice === 'bank') {
+    upi = window.prompt(`${who(order)}UPI ID the customer gave you (name@bank):`);
+    if (!upi?.trim()) return false;
+  }
+  const note = window.prompt(`${who(order)}${choice === 'credits' ? 'Toynique Credits cannot be withdrawn as cash. ' : ''}How did the customer confirm this? (for example: email of 4 January)`);
+  if (!note?.trim()) return false;
+  try {
+    await axios.post(`${Url}/api/credits/record-choice`, { orderId: Number(order._id), choice, upi, note }, { timeout: 30000 });
+  } catch (error) {
+    window.alert(error.response?.data?.message || 'This could not be confirmed. Reload before trying again.');
+  }
+  return true;
+}

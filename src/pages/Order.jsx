@@ -14,7 +14,7 @@ import { lockedUntil, unlockLabel } from '../utils/fulfilment';
 import { isReturned } from '../utils/returns';
 import { cancelLabel } from '../utils/cancelLabel';
 
-import { markRefundSent, sendRefund } from '../utils/refunds';
+import { choiceOverdue, markRefundSent, recordChoice, sendRefund } from '../utils/refunds';
 import PageHead from '../components/page/PageHead';
 import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
 
@@ -204,7 +204,7 @@ const Order = () => {
   const refundTag = (row) => {
     const status = row.refund?.status
     if (!status) return null
-    const [tone, text] = ['awaiting_admin', 'manual'].includes(status) ? ['bad', 'Refund due']
+    const [tone, text] = ['awaiting_admin', 'manual'].includes(status) || choiceOverdue(row) ? ['bad', 'Refund due']
       : status === 'awaiting_choice' ? ['warn', 'Customer to choose']
         : status === 'credited' ? ['good', 'Refunded as credits']
           : status === 'failed' ? ['bad', 'Refund failed']
@@ -290,6 +290,10 @@ const Order = () => {
                           {orderValue.refund?.status === 'awaiting_admin' && <>
                             <button type="button" className="tq-btn main" disabled={updating} onClick={() => refund(() => sendRefund(orderValue, 'original'))}>Refund to original payment</button>
                             <button type="button" className="tq-btn" disabled={updating} onClick={() => refund(() => sendRefund(orderValue, 'credits'))}>Refund as credits</button>
+                          </>}
+                          {choiceOverdue(orderValue) && <>
+                            <button type="button" className="tq-btn main" disabled={updating} onClick={() => refund(() => recordChoice(orderValue, 'bank'))}>Customer chose UPI</button>
+                            <button type="button" className="tq-btn" disabled={updating} onClick={() => refund(() => recordChoice(orderValue, 'credits'))}>Customer chose credits</button>
                           </>}
                           {orderValue.refund?.status === 'manual' && <button type="button" className="tq-btn main" disabled={updating} onClick={() => refund(() => markRefundSent(orderValue))}>Mark refund as sent</button>}
                           <Link className="tq-btn" state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Details</Link>
