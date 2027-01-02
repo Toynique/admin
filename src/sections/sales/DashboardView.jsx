@@ -1,5 +1,5 @@
-import SalesView from './SalesView.jsx'
-import { ordersCsv, waiting } from '../../utils/salesStats.js'
+import SalesView from './SalesView'
+import { ordersCsv, waiting } from '../../utils/salesStats'
 
 function download(orders) {
   const url = URL.createObjectURL(new Blob([`\ufeff${ordersCsv(orders)}`], { type: 'text/csv;charset=utf-8' }))

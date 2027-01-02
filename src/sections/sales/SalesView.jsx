@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { salesStats } from '../../utils/salesStats.js'
+import { salesStats } from '../../utils/salesStats'
 import './sales.css'
 
 const rupees = paise => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(paise / 100)

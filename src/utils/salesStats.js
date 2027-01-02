@@ -1,4 +1,6 @@
 // Sales figures worked out from the order list the admin panel already reads.
+// The tests run this file in Node, which needs the extension.
+// eslint-disable-next-line import/extensions
 import { orderPaise } from './orderBill.js'
 
 const DAY = 86400000
@@ -20,10 +22,10 @@ const quantity = line => {
 
 function tally(list, keyOf, valueOf = () => 1) {
   const found = new Map()
-  for (const item of list) {
+  list.forEach(item => {
     const key = keyOf(item)
     if (key) found.set(key, (found.get(key) || 0) + valueOf(item))
-  }
+  })
   return [...found].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value)
 }
 
