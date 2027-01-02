@@ -2,6 +2,7 @@
 const navConfig = [
   { heading: 'Today', items: [
     { title: 'Dashboard', path: '/dashboard/app', icon: 'eva:bar-chart-2-fill' },
+    { title: 'Insights', path: '/dashboard/insights', icon: 'eva:flash-fill' },
     { title: 'Orders', path: '/dashboard/orders', icon: 'eva:shopping-bag-fill' },
   ] },
   { heading: 'Toys', items: [

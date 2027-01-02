@@ -27,6 +27,7 @@ import InventoryPage from './pages/InventoryPage';
 import Reviews from './pages/Reviews';
 import SiteHealth from './pages/SiteHealth';
 import Suggestions from './pages/Suggestions';
+import Insights from './pages/Insights';
 
 // ----------------------------------------------------------------------
 
@@ -43,6 +44,7 @@ export default function Router() {
         { path: 'inventory', element: <InventoryPage /> },
         { path: 'reviews', element: <Reviews /> },
         { path: 'health', element: <SiteHealth /> },
+        { path: 'insights', element: <Insights /> },
         { path: 'suggestions', element: <Suggestions /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
