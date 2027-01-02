@@ -144,6 +144,15 @@ const OrderView = () => {
   const copyAddress = () => navigator.clipboard.writeText(label).then(() => setCopied(true)).catch(() => window.alert('The address could not be copied.'))
   const facts = rows => <dl className="tq-facts">{rows.filter(([, value]) => value).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
 
+  // Cash still to be collected after credits, and where any refund stands.
+  const toCollect = (Math.round((order.totalproductPrice - (order.offerDiscount || 0) + (order.diliveryCharge || 0)) * 100) - (order.creditPaise || 0)) / 100
+  const owed = order.refund?.amountPaise ? `₹${(order.refund.amountPaise / 100).toLocaleString('en-IN')}` : ''
+  const refundNote = !order.refund?.status ? ''
+    : order.refund.status === 'awaiting_choice' ? `Refund of ${owed} due. Waiting for the customer to choose where it goes.`
+      : order.refund.status === 'credited' ? `Refund of ${owed} added to the customer’s Toynique Credits.`
+        : order.refund.status === 'manual' ? `Send ${owed} by hand${order.refund.to === 'bank' ? ` to UPI ID ${order.refund.account}` : ': the automatic refund failed'}.`
+          : `Refund of ${owed} to the original payment method: ${order.refund.status}.`
+
   return <Container maxWidth="xl">
     <PageHead title={`Order #${orderId}`} note={order.createdAt ? `Placed ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}>
       <Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button>
@@ -152,7 +161,9 @@ const OrderView = () => {
       {['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
     </PageHead>
     {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
-    {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}{order.refund?.status === 'manual' ? ' The automatic refund failed: refund by hand.' : ''}</Alert>}
+    {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}</Alert>}
+    {refundNote && <Alert severity={order.refund.status === 'manual' ? 'error' : 'info'} sx={{ mb: 2 }}>{refundNote}</Alert>}
+    {order.creditPaise > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Toynique Credits used: ₹{(order.creditPaise / 100).toLocaleString('en-IN')}.{order.paymentType === 'cod' && ` Collect only ₹${toCollect.toLocaleString('en-IN')} in cash.`}</Alert>}
     {order.currentOrderStatus === 'cancelled' && (order.orderStatus || []).some(entry => entry.status === 'dispatched') && <Alert severity="error" sx={{ mb: 2 }}>Cancelled after dispatch. Ask the courier to bring the parcel back, and add the toys back to stock when they arrive.</Alert>}
     {!isReturned(order) && order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
     {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}

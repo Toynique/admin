@@ -34,7 +34,7 @@ const ReturnParcel = ({ order, onDone }) => {
         setSums(data);
       } else {
         setOpen(false);
-        if (data.refund === 'manual' || data.method === 'bank') window.alert(`Return recorded. Refund ${rupees(data.refundPaise)} by hand.`);
+        if (data.method !== 'none') window.alert('Return recorded. The customer now chooses in My orders where the refund goes.');
         await onDone();
       }
     } catch (error) {
@@ -64,8 +64,8 @@ const ReturnParcel = ({ order, onDone }) => {
           {message && <Alert severity="error">{message}</Alert>}
           {sums && <Alert severity="info">
             Paid {rupees(sums.paidPaise)}{sums.deductionPaise ? `, less ${rupees(sums.deductionPaise)} shipping` : ''}. Refund {rupees(sums.refundPaise)}
-            {sums.method === 'gateway' && ', sent automatically through Razorpay'}
-            {sums.method === 'bank' && ', which you send to the customer yourself'}.
+            {sums.method === 'gateway' && ', to their original payment method or Toynique Credits as they choose'}
+            {sums.method === 'bank' && ', by bank transfer or Toynique Credits as they choose'}.
           </Alert>}
         </Stack>
       </DialogContent>

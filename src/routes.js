@@ -29,6 +29,7 @@ import SiteHealth from './pages/SiteHealth';
 import Suggestions from './pages/Suggestions';
 import Insights from './pages/Insights';
 import Carts from './pages/Carts';
+import Credits from './pages/Credits';
 
 // ----------------------------------------------------------------------
 
@@ -47,6 +48,7 @@ export default function Router() {
         { path: 'health', element: <SiteHealth /> },
         { path: 'insights', element: <Insights /> },
         { path: 'carts', element: <Carts /> },
+        { path: 'credits', element: <Credits /> },
         { path: 'suggestions', element: <Suggestions /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
