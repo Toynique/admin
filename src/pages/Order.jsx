@@ -199,6 +199,16 @@ const Order = () => {
     if (row.paymentType === 'cod') return ['info', 'Cash on delivery']
     return row.paymentStatus === 'success' ? ['good', 'Paid online'] : ['warn', `Online: ${row.paymentStatus}`]
   }
+  const refundTag = (row) => {
+    const status = row.refund?.status
+    if (!status) return null
+    const [tone, text] = ['awaiting_admin', 'manual'].includes(status) ? ['bad', 'Refund due']
+      : status === 'awaiting_choice' ? ['warn', 'Customer to choose']
+        : status === 'credited' ? ['good', 'Refunded as credits']
+          : status === 'failed' ? ['bad', 'Refund failed']
+            : ['processed', 'paid'].includes(status) ? ['good', 'Refunded'] : ['info', 'Refund on its way']
+    return <span className={`tq-pill ${tone}`}>{text}</span>
+  }
   const statusTone = { confirmed: 'warn', processing: 'info', dispatched: 'info', 'out for delivery': 'info', delivered: 'good', cancelled: 'bad' }
   const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['refund_due', 'Refunds due'], ['all', 'All']]
   const paid = (row) => !row.paymentReviewId && (row.paymentType === 'cod' || row.paymentStatus === 'success')
@@ -269,7 +279,7 @@ const Order = () => {
                       <td data-label="Customer">{orderValue.address.receiver}</td>
                       <td data-label="Bill" className="tq-num">{billLabel(orderValue)}</td>
                       <td data-label="Items">{orderValue.product.length}</td>
-                      <td data-label="Payment"><span className={`tq-pill ${tone}`}>{text}</span></td>
+                      <td data-label="Payment"><span className={`tq-pill ${tone}`}>{text}</span>{refundTag(orderValue)}</td>
                       <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`} style={orderValue.currentOrderStatus === 'cancelled' ? { textTransform: 'none' } : undefined}>{orderValue.currentOrderStatus === 'cancelled' ? cancelLabel(orderValue) : (isReturned(orderValue) && 'Returned') || statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
                       {currentOrderStatus === 'cancelled' && <td data-label="Reason">{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>}
                       <td data-label="Actions">
