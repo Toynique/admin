@@ -13,6 +13,8 @@ import { billLabel, inferredInr } from '../utils/orderBill';
 import { currentChannels } from '../utils/shipmentMessages';
 import { cancelLabel } from '../utils/cancelLabel';
 import { riskyOrders } from '../utils/insights';
+import { openCreditNote, openInvoice } from '../utils/invoice';
+import { lockedUntil, unlockLabel } from '../utils/fulfilment';
 
 function matchesOrder(row, id) {
   return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
@@ -37,22 +39,6 @@ async function readOrder(id, filters) {
   const matches = Array.isArray(rows) ? rows.filter(row => matchesOrder(row, id)) : []
   if (matches.length !== 1) throw new Error('Order unavailable on this page')
   return { data: matches[0], fromList: true }
-}
-
-// Opens the server's GST invoice in a new tab, ready to print.
-async function openInvoice(id) {
-  const tab = window.open('', '_blank')
-  try {
-    const { data } = await axios.get(`${Url}/api/invoice/${id}`, { responseType: 'blob', timeout: 60000 })
-    const url = window.URL.createObjectURL(data)
-    if (tab) tab.location = url
-    else Object.assign(document.createElement('a'), { href: url, download: `invoice-${id}.pdf` }).click()
-  } catch (error) {
-    tab?.close()
-    const reply = error.response?.data
-    const message = reply instanceof Blob ? await reply.text().then(JSON.parse).then(body => body.message).catch(() => '') : ''
-    window.alert(message || 'Unable to open the invoice. Please try again.')
-  }
 }
 
 // The steps after the courier collects a parcel. The server only accepts them in this order.
@@ -151,6 +137,8 @@ const OrderView = () => {
     setSaving(false)
   }
 
+  // No invoice or shipping while the customer can still cancel.
+  const opens = !order.invoice?.number && ['pending', 'confirmed', 'processing'].includes(order.currentOrderStatus) ? lockedUntil(order) : null
   // Cash still to be collected after credits, and where any refund stands.
   const toCollect = (Math.round((order.totalproductPrice - (order.offerDiscount || 0) + (order.diliveryCharge || 0)) * 100) - (order.creditPaise || 0)) / 100
   const owed = order.refund?.amountPaise ? `₹${(order.refund.amountPaise / 100).toLocaleString('en-IN')}` : ''
@@ -167,8 +155,10 @@ const OrderView = () => {
       <Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button>
       {!isReturned(order) && NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}
       {!isReturned(order) && ['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <ReturnParcel order={order} onDone={orderFind} />}
-      {['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
+      {(order.invoice?.number || ['processing', 'dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus)) && <Button variant="contained" disabled={printing || Boolean(opens)} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false); if (!order.invoice?.number) await orderFind() }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
+      {(order.creditNotes || []).map((note, index) => <Button key={note.number} variant="outlined" onClick={() => openCreditNote(orderId, index)}>Credit note {note.number} (₹{(note.amountPaise / 100).toLocaleString('en-IN')})</Button>)}
     </PageHead>
+    {opens && <Alert severity="info" sx={{ mb: 2 }}>The customer can still cancel. Invoice and shipping. {unlockLabel(opens)}.</Alert>}
     {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
     {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}</Alert>}
     {refundNote && <Alert severity={order.refund.status === 'manual' ? 'error' : 'info'} sx={{ mb: 2 }}>{refundNote}</Alert>}

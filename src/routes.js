@@ -30,6 +30,7 @@ import Suggestions from './pages/Suggestions';
 import Insights from './pages/Insights';
 import Carts from './pages/Carts';
 import Credits from './pages/Credits';
+import Gst from './pages/Gst';
 
 // ----------------------------------------------------------------------
 
@@ -49,6 +50,7 @@ export default function Router() {
         { path: 'insights', element: <Insights /> },
         { path: 'carts', element: <Carts /> },
         { path: 'credits', element: <Credits /> },
+        { path: 'gst', element: <Gst /> },
         { path: 'suggestions', element: <Suggestions /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },

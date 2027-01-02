@@ -14,6 +14,7 @@ const navConfig = [
   { heading: 'Customers', items: [
     { title: 'Customers', path: '/dashboard/user', icon: 'eva:people-fill' },
     { title: 'Toynique Credits', path: '/dashboard/credits', icon: 'eva:gift-outline' },
+    { title: 'GST report', path: '/dashboard/gst', icon: 'eva:file-text-outline' },
     { title: 'Reviews', path: '/dashboard/reviews', icon: 'eva:star-fill' },
   ] },
   { heading: 'Website', items: [
