@@ -4,6 +4,7 @@ const navConfig = [
     { title: 'Dashboard', path: '/dashboard/app', icon: 'eva:bar-chart-2-fill' },
     { title: 'Insights', path: '/dashboard/insights', icon: 'eva:flash-fill' },
     { title: 'Orders', path: '/dashboard/orders', icon: 'eva:shopping-bag-fill' },
+    { title: 'Abandoned carts', path: '/dashboard/carts', icon: 'eva:shopping-cart-fill' },
   ] },
   { heading: 'Toys', items: [
     { title: 'All toys', path: '/dashboard/products', icon: 'eva:gift-fill' },

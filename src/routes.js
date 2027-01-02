@@ -28,6 +28,7 @@ import Reviews from './pages/Reviews';
 import SiteHealth from './pages/SiteHealth';
 import Suggestions from './pages/Suggestions';
 import Insights from './pages/Insights';
+import Carts from './pages/Carts';
 
 // ----------------------------------------------------------------------
 
@@ -45,6 +46,7 @@ export default function Router() {
         { path: 'reviews', element: <Reviews /> },
         { path: 'health', element: <SiteHealth /> },
         { path: 'insights', element: <Insights /> },
+        { path: 'carts', element: <Carts /> },
         { path: 'suggestions', element: <Suggestions /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },

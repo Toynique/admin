@@ -78,7 +78,7 @@ export function salesStats(orders, days = 30, now = Date.now()) {
     customers: buyers.length,
     repeat: buyers.filter(buyer => buyer.value > 1).length,
     cancelled: inRange.filter(cancelled).length,
-    abandoned: inRange.filter(order => unpaid(order) && !cancelled(order)).length,
+    abandoned: inRange.filter(unpaid).length,
     coupons: tally(sales.filter(order => order.couponCode), order => order.couponCode),
     couponDiscount: Math.round(sales.reduce((sum, order) => sum + (Number(order.couponDiscount) || 0), 0) * 100),
     unpriced: sales.filter(order => orderPaise(order) === null).length,
