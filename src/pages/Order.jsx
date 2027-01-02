@@ -9,6 +9,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 
 import { Url, orderStatusMessage } from '../url/url';
 import updateOrder from '../utils/updateOrder';
+import { lockedUntil, unlockLabel } from '../utils/fulfilment';
 import { isReturned } from '../utils/returns';
 import { cancelLabel } from '../utils/cancelLabel';
 
@@ -33,7 +34,7 @@ function pageTotals(rows) {
   return totals
 }
 
-const statusLabels = { ...orderStatusMessage, processing: 'Ready to Ship', dispatched: 'Shipped' }
+const statusLabels = { ...orderStatusMessage, processing: 'Ready to Ship', dispatched: 'Shipped', 'out for delivery': 'Out for delivery' }
 
 const Order = () => {
   const [search, setSearch] = useState('')
@@ -199,7 +200,7 @@ const Order = () => {
     return row.paymentStatus === 'success' ? ['good', 'Paid online'] : ['warn', `Online: ${row.paymentStatus}`]
   }
   const statusTone = { confirmed: 'warn', processing: 'info', dispatched: 'info', 'out for delivery': 'info', delivered: 'good', cancelled: 'bad' }
-  const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['all', 'All']]
+  const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['out for delivery', 'Out for delivery'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['all', 'All']]
   const paid = (row) => !row.paymentReviewId && (row.paymentType === 'cod' || row.paymentStatus === 'success')
 
   return (
@@ -253,6 +254,7 @@ const Order = () => {
               <tbody>
                 {visibleOrders.map((orderValue) => {
                   const [tone, text] = payment(orderValue)
+                  const opens = orderValue.currentOrderStatus === 'processing' ? lockedUntil(orderValue) : null
                   return (
                     <tr key={orderValue._id}>
                       <td data-label="Order"><div><b>#{orderValue._id}</b><span className="tq-sub">{formatedDate(orderValue.createdAt)}, {formatTime(orderValue.createdAt)}</span></div></td>
@@ -266,7 +268,10 @@ const Order = () => {
                         <div className="tq-actions">
                           <Link className="tq-btn" state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Details</Link>
                           {orderValue.currentOrderStatus === 'confirmed' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, false)}>Accept</button>}
-                          {orderValue.currentOrderStatus === 'processing' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, true)}>Mark as shipped</button>}
+                          {orderValue.currentOrderStatus === 'processing' && paid(orderValue) && <>
+                            <button type="button" className="tq-btn main" disabled={updating || Boolean(opens)} onClick={() => changeOrder(orderValue, true)}>Mark as shipped</button>
+                            {opens && <span className="tq-sub">{unlockLabel(opens)}</span>}
+                          </>}
                           {['pending', 'confirmed', 'processing'].includes(orderValue.currentOrderStatus) && !orderValue.paymentReviewId && (
                             <button type="button" className="tq-btn danger" disabled={updating} onClick={() => rejectOrder(orderValue)}>{orderValue.currentOrderStatus === 'processing' ? 'Cancel order' : 'Reject'}</button>
                           )}
