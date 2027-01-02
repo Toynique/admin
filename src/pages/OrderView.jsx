@@ -160,7 +160,7 @@ const OrderView = () => {
     </PageHead>
     {opens && <Alert severity="info" sx={{ mb: 2 }}>The customer can still cancel. Invoice and shipping. {unlockLabel(opens)}.</Alert>}
     {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
-    {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}</Alert>}
+    {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}{order.returned.trackingNumber && ` Courier tracking: ${order.returned.trackingNumber}.`}</Alert>}
     {refundNote && <Alert severity={order.refund.status === 'manual' ? 'error' : 'info'} sx={{ mb: 2 }}>{refundNote}</Alert>}
     {order.refund?.status === 'awaiting_admin' && <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap' }}>
       <Button variant="contained" disabled={saving} onClick={() => refund(() => sendRefund(order, 'original'))}>Refund to original payment method</Button>
