@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import { Url } from '../url/url';
+import PageHead from '../components/page/PageHead';
 
 import { billLabel, inferredInr } from '../utils/orderBill';
 import { currentChannels } from '../utils/shipmentMessages';
@@ -95,6 +96,7 @@ const OrderView = () => {
   }, [orderFind])
 
   const [saving, setSaving] = useState(false)
+  const [copied, setCopied] = useState(false)
   const advance = async step => {
     if (!window.confirm(`Order #${orderId}: ${step.label}? This cannot be undone.`)) return
     setSaving(true)
@@ -122,31 +124,59 @@ const OrderView = () => {
   const channels = currentChannels(shipmentHistory)
   const address = order.address || {}
   const countryCode = address.country?.code || ''
-  return <>
-    <Container sx={{ mb: 3 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}><Typography variant="h4">Order: {orderId}</Typography><Stack direction="row" spacing={1}>{NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}{['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}<Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button></Stack></Stack>
-      {shipmentHistory?.startedAt && (
-        <section aria-label="Shipment notifications" className="border rounded p-3 mb-3">
-          <Typography variant="h6">Shipment notifications</Typography>
-          {['email', 'whatsapp'].map(channel => (
-            <div key={channel}>
-              {channel === 'email' ? 'Email' : 'WhatsApp'} — {String(channels[channel] || 'unconfirmed')}
-              {shipmentHistory[channel]?.at && ` · ${formatDate(shipmentHistory[channel].at)} ${formatTime(shipmentHistory[channel].at)}`}
-            </div>
-          ))}
-          <small>Submitted means the provider accepted the message. Delivery is unconfirmed.</small>
-          <Button onClick={orderFind}>Refresh status</Button>
-        </section>
-      )}
-      {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
-      {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
-      <div className="row">
-        <div className="col-4"><h5>Order Details</h5><p><strong>User:</strong> {address.receiver || '—'}</p><p><strong>Total Price:</strong> {billLabel(order)}</p><p><strong>Order Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : '—'}</p><p><strong>Payment Type:</strong> {order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'}</p><p><strong>Payment Status:</strong> {order.paymentStatus || '—'}</p>{order.paymentProvider === 'razorpay' && <p>Razorpay {order.razorpayPaymentId || order.razorpayOrderId || 'awaiting payment'}</p>}{order.paymentReviewId && <Alert severity="warning">Payment needs review. Do not dispatch.</Alert>}</div>
-        <div className="col-4"><h5>Address Details</h5><p><strong>Receiver:</strong> {address.receiver || '—'}</p><p><strong>Phone:</strong> {[address.primaryNumber,address.secondaryNumber].filter(Boolean).map(number => `${countryCode} ${number}`).join(' / ') || '—'}</p><p><strong>Address:</strong> {address.address || '—'}</p>{address.nearBy && <p><strong>Nearby:</strong> {address.nearBy}</p>}<p><strong>City:</strong> {address.city || '—'}</p><p><strong>State:</strong> {address.state || '—'}</p><p><strong>Pincode:</strong> {address.pincode || '—'}</p></div>
-        <div className="col-4"><h5>Order Status</h5>{(Array.isArray(order.orderStatus)?order.orderStatus:[]).map((status,index)=><div key={status._id || `${status.status}-${index}`} className="borderNotLast pb-3 ps-3 position-relative"><span className="dot"/><div className="orderStatus"><p className="mb-0 text-capitalize">{status.status || 'Status update'}</p><small className="fs-12 text-muted">{formatDate(status.time)} ({formatTime(status.time)})</small></div></div>)}{!order.orderStatus?.length && <Typography color="text.secondary">No status history available.</Typography>}</div>
-      </div>
-    </Container>
-    <Container><h5>Product Details</h5><div style={{overflowX:'auto'}}><table className="table table-striped table-bordered"><thead><tr><th>S.No.</th><th>Product</th><th>Product Name</th><th>Price</th><th>Quantity</th></tr></thead><tbody>{(Array.isArray(order.product)?order.product:[]).map((item,index)=>{const product=productFind(item.productId);return <tr key={item._id || `${item.productId}-${index}`}><td>{index+1}</td><td>{product?.thumbnailImage?<img src={product.thumbnailImage} alt={product.productName || 'Product'} width={50}/>: '—'}</td><td><div><div><strong>Product:</strong> {product?.productName || item.productName || 'Product details unavailable'}</div><div><strong>SKU:</strong> {product?.sku || item.sku || '—'}</div><div><strong>Batch:</strong> {product?.batch || '—'}</div></div></td><td>{item.price ?? '—'}</td><td>{item.productQuantity ?? '—'}</td></tr>})}{!order.product?.length && <tr><td colSpan="5">No product lines found.</td></tr>}</tbody></table></div></Container>
-  </>
+  const lines = Array.isArray(order.product) ? order.product : []
+  const steps = Array.isArray(order.orderStatus) ? order.orderStatus : []
+  const phones = [address.primaryNumber, address.secondaryNumber].filter(Boolean).map(number => `${countryCode} ${number}`).join(' / ')
+  const label = [address.receiver, address.address, address.nearBy, [address.city, address.state, address.pincode].filter(Boolean).join(', '), phones && `Phone: ${phones}`].filter(Boolean).join('\n')
+  const copyAddress = () => navigator.clipboard.writeText(label).then(() => setCopied(true)).catch(() => window.alert('The address could not be copied.'))
+  const facts = rows => <dl className="tq-facts">{rows.filter(([, value]) => value).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+
+  return <Container maxWidth="xl">
+    <PageHead title={`Order #${orderId}`} note={order.createdAt ? `Placed ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}>
+      <Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button>
+      {NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}
+      {['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
+    </PageHead>
+    {order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
+    {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
+    {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
+    <div className="tq-three">
+      <div className="tq-panel"><h2>Payment</h2>{facts([['Total', billLabel(order)], ['Type', order.paymentType === 'cod' ? 'Cash on delivery' : 'Online'], ['Status', order.paymentStatus || '—'], ['Razorpay reference', order.paymentProvider === 'razorpay' ? order.razorpayPaymentId || order.razorpayOrderId || 'Awaiting payment' : '']])}</div>
+      <div className="tq-panel"><h2>Deliver to</h2>{facts([['Receiver', address.receiver || '—'], ['Phone', phones || '—'], ['Address', address.address || '—'], ['Nearby', address.nearBy], ['City and state', [address.city, address.state].filter(Boolean).join(', ') || '—'], ['Pincode', address.pincode || '—']])}
+        <button type="button" className="tq-btn" style={{ marginTop: 12 }} onClick={copyAddress}>{copied ? 'Address copied' : 'Copy address for courier'}</button></div>
+      <div className="tq-panel"><h2>Progress</h2>
+        {steps.length ? <ol className="tq-steps">{steps.map((status, index) => <li key={status._id || `${status.status}-${index}`}>{status.status || 'Status update'}<span className="tq-sub">{formatDate(status.time)}, {formatTime(status.time)}</span></li>)}</ol> : <span className="tq-sub">No status history yet.</span>}</div>
+    </div>
+    {shipmentHistory?.startedAt && (
+      <section aria-label="Shipment notifications" className="tq-panel">
+        <Typography variant="h6">Shipment notifications</Typography>
+        {['email', 'whatsapp'].map(channel => (
+          <div key={channel}>
+            {channel === 'email' ? 'Email' : 'WhatsApp'} — {String(channels[channel] || 'unconfirmed')}
+            {shipmentHistory[channel]?.at && ` · ${formatDate(shipmentHistory[channel].at)} ${formatTime(shipmentHistory[channel].at)}`}
+          </div>
+        ))}
+        <span className="tq-sub">Submitted means the provider accepted the message. Delivery is unconfirmed.</span>
+        <Button onClick={orderFind}>Refresh status</Button>
+      </section>
+    )}
+    <div className="tq-table-wrap">
+      <table className="tq-table">
+        <thead><tr><th>Toy</th><th>Batch</th><th className="tq-num">Price</th><th className="tq-num">Quantity</th></tr></thead>
+        <tbody>
+          {lines.map((item, index) => {
+            const product = productFind(item.productId)
+            return <tr key={item._id || `${item.productId}-${index}`}>
+              <td className="tq-lead"><div className="tq-name">{product?.thumbnailImage && <img className="tq-thumb" src={product.thumbnailImage} alt="" />}<div><b>{product?.productName || item.productName || 'Product details unavailable'}</b><span className="tq-sub">SKU {product?.sku || item.sku || '—'}</span></div></div></td>
+              <td data-label="Batch">{product?.batch || '—'}</td>
+              <td data-label="Price" className="tq-num">{item.price ?? '—'}</td>
+              <td data-label="Quantity" className="tq-num">{item.productQuantity ?? '—'}</td>
+            </tr>
+          })}
+          {!lines.length && <tr><td colSpan="4">No product lines found.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </Container>
 }
 export default OrderView

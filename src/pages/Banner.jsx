@@ -4,14 +4,13 @@ import { useDispatch , useSelector } from 'react-redux';
 import Swal from 'sweetalert2'
 import axios from 'axios'
 // @mui
-import { Grid, Button, Container, Stack, Typography } from '@mui/material';
+import { Button, Container } from '@mui/material';
 // components
-import Iconify from '../components/iconify'; 
+import PageHead from '../components/page/PageHead';
 // mock
  
 import { Url } from '../url/url';
 import { blogdata } from '../redux/slice/blog';
-import { fDate } from '../utils/formatTime';
 import { bannerdata } from '../redux/slice/banner';
 
 
@@ -60,66 +59,28 @@ export default function BannerPage() {
 } 
   return (
     <>
-      <Helmet>
-        <title> Dashboard: Banner  </title>
-      </Helmet>
-
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Home Page Banner 
-          </Typography> 
-          <Link  className='text-white' to="/dashboard/add-banner">
-          <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />}>  add New banner</Button>
-          </Link>
-        </Stack> 
-        </Container> 
-
-        <Container>
-        <section className='table-responsive'>
-            <table className='table table-striped table-bordered text-center table-hover  align-top'>
-                <thead className='table-primary'>
-                    <tr className='align-top'>
-                        <th>S. No.</th>
-                        <th> Title</th>
-                        <th>Image Large Screen</th>
-                        <th>Image Tablet Screen</th>
-                        <th>Image Mobile Screen</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody className=''>
-                    {bannerAllData.map((bannerValue, i)=>{
-                        return(
-                        <tr className='text-center' key={i}>
-                          <td>{i+1}</td>
-                          <td  className=''>{bannerValue.title}</td> 
-                            <td  className=''>
-                                <img src={`${bannerValue.bannerLg}`} alt="" className='img-fluid mx-auto' style={{width : "60px"}}/>
-                            </td>
-                            <td  className=''>
-                                <img src={`${bannerValue.bannerMd}`} alt="" className='img-fluid mx-auto' style={{width : "60px"}}/>
-                            </td>
-                            <td  className=''>
-                                <img src={`${bannerValue.bannerSm}`} alt="" className='img-fluid mx-auto' style={{width : "60px"}}/>
-                            </td>
-                              
-                            <td  className=''>
-                                {/* <Link className='border-0 bg-transparent' to={`/dashboard/update-blog/${bannerValue._id}`}>
-                                  <small className='text-warning'> Edit  </small>
-                                </Link> */}
-                                <button className='border-0 bg-transparent' onClick={e=>blogdrop(bannerValue._id)}>
-                                  <small className='text-danger'>Delete</small>
-                                    {/* <i className="fa-solid fa-trash text-danger fa-lg"  /> */}
-                                </button>
-                            </td>
-                        </tr>
-                        )
-                    })}
-                </tbody>
-            </table>
-        </section>
-      
+      <Helmet><title>Banners | Toynique Admin</title></Helmet>
+      <Container maxWidth="xl">
+        <PageHead title="Banners" note="The pictures at the top of the website, one for each screen size.">
+          <Button variant="contained" component={Link} to="/dashboard/add-banner">Add banner</Button>
+        </PageHead>
+        <div className="tq-table-wrap">
+          <table className="tq-table">
+            <thead><tr><th>Title</th><th>Large screen</th><th>Tablet</th><th>Mobile</th><th>Action</th></tr></thead>
+            <tbody>
+              {bannerAllData.map((banner) => (
+                <tr key={banner._id}>
+                  <td className="tq-lead"><b>{banner.title}</b></td>
+                  <td data-label="Large screen"><img className="tq-banner" src={banner.bannerLg} alt="" /></td>
+                  <td data-label="Tablet"><img className="tq-banner" src={banner.bannerMd} alt="" /></td>
+                  <td data-label="Mobile"><img className="tq-banner" src={banner.bannerSm} alt="" /></td>
+                  <td data-label="Action"><button type="button" className="tq-btn danger" onClick={() => blogdrop(banner._id)}>Delete</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {bannerAllData.length === 0 && <div className="tq-empty">No banners yet.</div>}
+        </div>
       </Container>
     </>
   );

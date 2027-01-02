@@ -50,3 +50,21 @@
   .tq-table td.tq-lead::before{content:none}
   .tq-table td .tq-actions{justify-content:flex-end}
 }
+.tq-form .form-group>p{font-size:12px;font-weight:700!important;color:#6B645B;margin-bottom:4px!important;text-transform:none}
+.tq-form .form-control,.tq-form .form-select{min-height:42px;border-radius:10px;border-color:#D7DCE1}
+.tq-form .form-control:focus,.tq-form .form-select:focus{border-color:#6B3018;box-shadow:0 0 0 3px rgba(107,48,24,.12)}
+.tq-form .btn-primary{min-height:44px;padding:0 28px;border-radius:10px;background:#6B3018;border-color:#6B3018;font-weight:700}
+.tq-section{margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid #E7E2DA;font-size:16px;font-weight:700}
+.tq-check{margin:16px 0;padding:14px;border:1px solid #E7E2DA;border-radius:12px;background:#FAF8F4}
+.tq-check b{display:block;margin-bottom:6px}
+.tq-check ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px;font-size:13px}
+.tq-check li.ok{color:#1B7A3D}.tq-check li.no{color:#8A5A00}
+.tq-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin-bottom:16px}
+.tq-three>div{margin:0}.tq-three h2{margin:0 0 10px;font-size:16px;font-weight:700}
+.tq-facts{display:grid;gap:8px;margin:0}.tq-facts div{display:grid;gap:1px}.tq-facts dt{font-size:12px;font-weight:400;color:#637381}.tq-facts dd{margin:0;overflow-wrap:anywhere}
+.tq-steps{list-style:none;margin:0;padding:0}.tq-steps li{position:relative;padding:0 0 14px 20px;border-left:2px solid #E7E2DA;margin-left:5px;text-transform:capitalize}
+.tq-steps li:last-child{border-left-color:transparent;padding-bottom:0}.tq-steps li::before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:#6B3018}
+.tq-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tq-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #E7E2DA;background:#fff}
+.tq-banner{width:96px;height:54px;border-radius:8px;object-fit:cover;background:#F5F3EF}
+@media (max-width:900px){.tq-three{grid-template-columns:minmax(0,1fr)}}

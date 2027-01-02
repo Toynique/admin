@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 
 import { Url, awsFileUrl } from "../url/url";
+import PageHead from '../components/page/PageHead';
 import 'react-quill/dist/quill.snow.css';
 import "../App.css"
 import { blogdata } from "../redux/slice/blog";
@@ -96,15 +97,13 @@ const AddBanner = () => {
 
 
             <Container>
-                <div className="mb-4 text-primary">
-                    <h2 className="text-capitalize">Post Blog</h2>
-                </div>
-                <div className="p-3 bg-light rounded shadow border">
+                <PageHead title="Add a banner" />
+                <div className="tq-panel tq-form">
                     <form action="" onSubmit={(e) => submit(e)}>
                         <div className="row">
                             <div className="col-12 mb-2">
                                 <div className="form-group">
-                                    <p className="mb-0 fw-bold">title</p>
+                                    <p className="mb-0 fw-bold">Title</p>
                                     <input type="text" name="title" onChange={e => formHandle(e)} className="form-control" required />
                                 </div>
                             </div>
@@ -153,13 +152,13 @@ const AddBanner = () => {
                         </div>  
                         <div className="col-12 mb-2">
                             <div className="form-group">
-                                <p className="mb-0 fw-bold">short Description</p> 
+                                <p className="mb-0 fw-bold">Short description</p> 
                                 <textarea className="form-control" name="shortDescription" onChange={e=>formHandle(e)}   rows="3" required />
                             </div>
                         </div> 
                         <div className="col-12 mb-2">
                             <div className="form-group">
-                                <p className="mb-0 fw-bold">Descrption</p>
+                                <p className="mb-0 fw-bold">Description</p>
                                 <div className="text-editor bg-white rounded">
                                 <ReactQuill   theme="snow" value={descriptionValue} onChange={setDescriptionValue} placeholder={"Write something awesome..."}  />
                                 </div>

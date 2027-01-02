@@ -13,6 +13,8 @@ import { CSSTransition } from 'react-transition-group';
 import { productIssue } from '../utils/productIssue';
 import { readPrice, changePrice, savePrice } from '../utils/productPricing';
 import { Url, awsFileUrl } from "../url/url";
+import PageHead from '../components/page/PageHead';
+import ListingCheck from '../components/page/ListingCheck';
 import 'react-quill/dist/quill.snow.css';
 import EditorToolbar, { modules, formats } from "../utils/EditorToolbar";
 import "../App.css"
@@ -332,13 +334,12 @@ const UpdateProduct = () => {
 
 
             <Container>
-                <div className="mb-4 text-primary">
-                    <h2 className="text-capitalize">Update product</h2>
-                </div>
+                <PageHead title="Edit toy" />
                 {productAllData && formValue ?
-                    <div className="p-3 bg-light rounded shadow border">
+                    <div className="tq-panel tq-form">
                         <form onSubmit={e => submit(e)}>
                             <div className="row">
+                                <div className="col-12"><h2 className="tq-section">Name and summary</h2></div>
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Product Name</p>
@@ -347,10 +348,11 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">short Description</p>
+                                        <p className="mb-0 fw-bold">Short description</p>
                                         <textarea className="form-control" value={formValue.shortDescription} name="shortDescription" onChange={e => formHandle(e)} rows="3" required />
                                     </div>
                                 </div>
+                                <div className="col-12"><h2 className="tq-section">Photos</h2></div>
                                 <div className="col-lg-6 col-12 mb-4">
                                     <div className="form-group">
                                         <p className="mb-0 fw-bold">Thumbnail Image</p>
@@ -448,7 +450,7 @@ const UpdateProduct = () => {
                                         </div>
                                         <div className="col-lg-3 col-md-6 mb-2">
                                             <div className="form-group">
-                                                <p className="mb-0 fw-bold">size</p>
+                                                <p className="mb-0 fw-bold">Size</p>
                                                 <select name="measurement" onChange={e => formHandle(e)} value={formValue?.measurement} className="form-select" required>
                                                     <option value="">choose</option>
                                                     <option value={"cm"} >cm</option>
@@ -459,9 +461,10 @@ const UpdateProduct = () => {
 
                                     </div>
                                 </div>
+                                <div className="col-12"><h2 className="tq-section">Stock and grouping</h2></div>
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">Total Product</p>
+                                        <p className="mb-0 fw-bold">Total stock</p>
                                         <input type="number" value={formValue.totalProduct} name="totalProduct" className="form-control" readOnly /><small className="text-muted">Use Inventory Adjustments to change stock.</small>
                                     </div>
                                 </div>
@@ -480,7 +483,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">Sub Category</p>
+                                        <p className="mb-0 fw-bold">Subcategory</p>
                                         <select name="subcategory" value={formValue.subcategory} onChange={e => formHandle(e)} className="form-select" required>
                                             <option value='' > Choose</option>
                                             {subcategoryAllData.filter(val => val.category === formValue.category).map((value, i) => {
@@ -507,7 +510,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-lg-6 col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">Sub Character</p>
+                                        <p className="mb-0 fw-bold">Subcharacter</p>
                                         <select name="subcharacter" value={formValue.subcharacter} onChange={e => formHandle(e)} className="form-select" required>
                                             <option value='' > Choose</option>
                                             {formValue.character && subcharacterAllData.filter(val => val.character === formValue.character).map((value, i) => {
@@ -537,9 +540,10 @@ const UpdateProduct = () => {
                                         <input type="number" name="replacement" value={formValue.replacement} onChange={e => formHandle(e)} className="form-control" required />
                                     </div>
                                 </div>
+                                <div className="col-12"><h2 className="tq-section">What buyers read</h2></div>
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">Descrption</p>
+                                        <p className="mb-0 fw-bold">Description</p>
                                         <div className="text-editor bg-white rounded">
                                             <ReactQuill theme="snow" value={descriptionValue} onChange={setDescriptionValue} placeholder={"Write something awesome..."} />
                                         </div>
@@ -547,7 +551,7 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">key features</p>
+                                        <p className="mb-0 fw-bold">Key features</p>
                                         <div className="text-editor bg-white">
                                             <EditorToolbar />
                                             <ReactQuill theme="snow" value={keyvalue} onChange={setKeyValue} placeholder={"Write something awesome..."} modules={modules} formats={formats} />
@@ -564,13 +568,14 @@ const UpdateProduct = () => {
                                 </div>
                                 <div className="col-12 mb-2">
                                     <div className="form-group">
-                                        <p className="mb-0 fw-bold">Other Info</p>
+                                        <p className="mb-0 fw-bold">Other information</p>
                                         <div className="text-editor bg-white">
                                             <ReactQuill theme="snow" name="other_info" value={otherValue} onChange={setOtherValue} placeholder={"Write something awesome..."} />
                                         </div>
                                     </div>
                                 </div>
-                                <div className="col-12 ">
+                                <div className="col-12"><ListingCheck toy={formValue} /></div>
+<div className="col-12 ">
                                     <div className="form-group text-end">
                                         <button className="btn btn-primary " type="submit" disabled={loading || uploadLoading || multipleFileStatus || updateImageLoading || formValue._id !== id}>{loading ? "saving..." : "Save product"}</button>
                                     </div>

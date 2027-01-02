@@ -1,34 +1,26 @@
+import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { useDispatch , useSelector } from 'react-redux';
 import Swal from 'sweetalert2'
 import axios from 'axios'
 // @mui
-import { Grid, Button, Container, Stack, Typography } from '@mui/material';
+import { Button, Container } from '@mui/material';
 // components
-import Iconify from '../components/iconify';
-import { BlogPostCard, BlogPostsSort, BlogPostsSearch } from '../sections/@dashboard/blog';
 // mock
 
-import POSTS from '../_mock/blog';
 import { Url } from '../url/url';
 import { blogdata } from '../redux/slice/blog';
 import { fDate } from '../utils/formatTime';
+import PageHead from '../components/page/PageHead';
 
-
-// ----------------------------------------------------------------------
-
-const SORT_OPTIONS = [
-  { value: 'latest', label: 'Latest' },
-  { value: 'popular', label: 'Popular' },
-  { value: 'oldest', label: 'Oldest' },
-];
 
 // ----------------------------------------------------------------------
 
 export default function BlogPage() {
   const blogAllData = useSelector(store => store.blog.data)
   const dispatch = useDispatch() 
+  const [query, setQuery] = useState('')
 
   const blogdrop = async(id)=>{
     Swal.fire({
@@ -63,80 +55,33 @@ export default function BlogPage() {
         }
     }) 
 } 
+  const posts = blogAllData.filter((post) => `${post.title} ${post.shortDescription}`.toLowerCase().includes(query.trim().toLowerCase()))
+
   return (
     <>
-      <Helmet>
-        <title> Dashboard: Blog | Minimal UI </title>
-      </Helmet>
-
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Blog
-          </Typography> 
-          <Link  className='text-white' to="/dashboard/add-blog">
-          <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />}>  New Post</Button>
-          </Link>
-        </Stack>
-
-        <Stack mb={5} direction="row" alignItems="center" justifyContent="space-between">
-          <BlogPostsSearch posts={POSTS} />
-          <BlogPostsSort options={SORT_OPTIONS} />
-        </Stack>
-
-        <Container>
-        <section className='table-responsive'>
-            <table className='table table-striped table-bordered text-center table-hover  align-top'>
-                <thead className='table-primary'>
-                    <tr className='align-top'>
-                        <th>S. No.</th>
-                        <th> Image</th>
-                        <th>Title</th>
-                        <th>Created At</th>
-                        <th>Short Description</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody className=''>
-                    {blogAllData.map((cv, i)=>{
-                        return(
-                        <tr className='text-center' key={i}>
-                          <td>{i+1}</td>
-                            <td  className=''>
-                                <img src={`${cv.image}`} alt="" className='img-fluid mx-auto' style={{width : "60px"}}/>
-                            </td>
-                            <td  className=''>{cv.title}</td> 
-                            <td  className=''>{fDate(cv.createdAt)}</td> 
-                            <td  className=''>{cv.shortDescription}</td> 
-                            <td  className=''>
-                                <Link className='border-0 bg-transparent' to={`/dashboard/update-blog/${cv._id}`}>
-                                  <small className='text-warning'> Edit  </small>
-                                </Link>
-                                <button className='border-0 bg-transparent' onClick={e=>blogdrop(cv._id)}>
-                                  <small className='text-danger'>Delete</small>
-                                    {/* <i className="fa-solid fa-trash text-danger fa-lg"  /> */}
-                                </button>
-                            </td>
-                        </tr>
-                        )
-                    })}
-                </tbody>
-            </table>
-        </section>
-      </Container>
-
-
-        {/* <Grid container spacing={3}>
-          {blogAllData.length > 0 && blogAllData.map((post, index) => (
-            <BlogPostCard key={post._id} post={post} index={index} />
-          ))}
-        </Grid> */}
-
-        {/* <Grid container spacing={3}>
-          {POSTS.map((post, index) => (
-            <BlogPostCard key={post.id} post={post} index={index} />
-          ))}
-        </Grid> */}
+      <Helmet><title>Blog | Toynique Admin</title></Helmet>
+      <Container maxWidth="xl">
+        <PageHead title="Blog" note={`${blogAllData.length} posts`}>
+          <Button variant="contained" component={Link} to="/dashboard/add-blog">New post</Button>
+        </PageHead>
+        <div className="tq-panel">
+          <input type="search" className="tq-input" style={{ width: '100%' }} aria-label="Search posts" placeholder="Search posts by title or summary" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <div className="tq-table-wrap">
+          <table className="tq-table">
+            <thead><tr><th>Post</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody>
+              {posts.map((post) => (
+                <tr key={post._id}>
+                  <td className="tq-lead"><div className="tq-name"><img className="tq-banner" src={post.image} alt="" /><div><b>{post.title}</b><span className="tq-sub">{post.shortDescription}</span></div></div></td>
+                  <td data-label="Created">{fDate(post.createdAt)}</td>
+                  <td data-label="Actions"><div className="tq-actions"><Link className="tq-btn" to={`/dashboard/update-blog/${post._id}`}>Edit</Link><button type="button" className="tq-btn danger" onClick={() => blogdrop(post._id)}>Delete</button></div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {posts.length === 0 && <div className="tq-empty">No posts to show.</div>}
+        </div>
       </Container>
     </>
   );

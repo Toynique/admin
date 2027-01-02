@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Button, Container, Stack, Typography } from '@mui/material';
 import { productdata } from '../redux/slice/product';
+import PageHead from '../components/page/PageHead';
 import { readPrice } from '../utils/productPricing';
 
 function display(value) {
@@ -39,36 +40,32 @@ export default function ViewProduct() {
   ] : [];
 
   return (
-    <Container>
+    <Container maxWidth="xl">
       <Helmet><title>Product details | Toynique Admin</title></Helmet>
       <Stack spacing={2}>
-        <Stack direction="row" spacing={2}>
-          <Button component={Link} to="/dashboard/products">Back to products</Button>
-          <Button disabled={isLoading} onClick={() => dispatch(productdata())}>Refresh</Button>
-        </Stack>
+        <PageHead title={product ? display(product.productName) : 'Toy details'} note={product ? display(product.shortDescription) : ''}>
+          <Button component={Link} to="/dashboard/products">Back to all toys</Button>
+          <Button variant="outlined" disabled={isLoading} onClick={() => dispatch(productdata())}>Refresh</Button>
+          {product && <Button variant="contained" component={Link} to={`/dashboard/updateproduct/${product._id}`}>Edit toy</Button>}
+        </PageHead>
         {isLoading ? <Typography role="status">Loading product…</Typography> :
           isError ? <Alert severity="error">Catalogue unavailable. Refresh to retry.</Alert> :
           !product ? <Alert severity="warning">Product not found in the loaded catalogue. Refresh to check again.</Alert> : (
             <>
-              <Typography variant="h4">{display(product.productName)}</Typography>
-              <Typography>{display(product.shortDescription)}</Typography>
-              <div className="row">
+              <div className="tq-photos">
                 {Array.from(new Set(images)).map((url) => (
-                  <div className="col-6 col-md-3 mb-3" key={url}>
-                    <img src={url} alt={display(product.altTag || product.productName)} loading="lazy"
-                      referrerPolicy="no-referrer" className="border rounded w-100 img-fluid" />
-                  </div>
+                  <img key={url} src={url} alt={display(product.altTag || product.productName)} loading="lazy" referrerPolicy="no-referrer" />
                 ))}
-                {!images.length && <Typography color="text.secondary">No valid product images available.</Typography>}
               </div>
-              <div className="table-responsive">
-                <table className="table"><tbody>
-                  {fields.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{display(value)}</td></tr>)}
-                </tbody></table>
+              {!images.length && <Typography color="text.secondary">No valid product images available.</Typography>}
+              <div className="tq-panel">
+                <dl className="tq-facts" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))' }}>
+                  {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}
+                </dl>
               </div>
               {[['Description', product.description], ['Key features', product.keyFeature],
                 ['Specification', product.specification], ['Other information', product.otherInfo]].map(([label, value]) => (
-                <div key={label}>
+                <div key={label} className="tq-panel">
                   <Typography variant="h6">{label}</Typography>
                   <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{display(value)}</Typography>
                 </div>
