@@ -1,5 +1,6 @@
 import SalesView from './SalesView'
 import VisitorsView from './VisitorsView'
+import SuggestionList from '../health/SuggestionList'
 import { ordersCsv, waiting } from '../../utils/salesStats'
 
 function download(orders) {
@@ -11,7 +12,7 @@ function download(orders) {
   URL.revokeObjectURL(url)
 }
 
-export default function DashboardView({ orders, products, openBugs, Link, now, onRefresh, visitors }) {
+export default function DashboardView({ orders, products, openBugs, Link, now, onRefresh, visitors, ideas }) {
   const work = waiting(orders)
   const low = (products || []).filter(toy => Number.isSafeInteger(toy.remainingProduct) && toy.remainingProduct >= 0 && toy.remainingProduct <= 5).sort((a, b) => a.remainingProduct - b.remainingProduct)
   const unclear = (products || []).filter(toy => !Number.isSafeInteger(toy.remainingProduct) || toy.remainingProduct < 0).length
@@ -34,6 +35,12 @@ export default function DashboardView({ orders, products, openBugs, Link, now, o
         ))}
       </div>
       {unclear > 0 && <p className="sd-note">{unclear} {unclear === 1 ? 'toy has' : 'toys have'} a missing or invalid stock count.</p>}
+      {ideas?.length > 0 && (
+        <div className="sd">
+          <div className="sd-head"><h2>Suggested improvements</h2><Link className="sd-open" to="/dashboard/suggestions">See all {ideas.length}</Link></div>
+          <SuggestionList items={ideas.slice(0, 3)} Link={Link} />
+        </div>
+      )}
       <VisitorsView visitors={visitors} />
       <SalesView orders={orders} now={now} />
       {low.length > 0 && (

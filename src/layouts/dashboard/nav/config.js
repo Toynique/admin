@@ -17,6 +17,7 @@ const navConfig = [
     { title: 'Banners', path: '/dashboard/banner', icon: 'eva:image-fill' },
     { title: 'Blog', path: '/dashboard/blog', icon: 'eva:book-open-fill' },
     { title: 'Site health', path: '/dashboard/health', icon: 'eva:activity-fill', badge: 'health' },
+    { title: 'Suggestions', path: '/dashboard/suggestions', icon: 'eva:bulb-fill' },
   ] },
 ];
 

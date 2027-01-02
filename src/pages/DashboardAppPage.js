@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Alert, Button, Container } from '@mui/material';
 import { Url } from '../url/url';
 import DashboardView from '../sections/sales/DashboardView';
+import loadSuggestions from '../sections/health/loadSuggestions';
 
 export default function DashboardAppPage() {
   const [data, setData] = useState(null);
@@ -24,6 +25,8 @@ export default function DashboardAppPage() {
       });
   }, []);
   const [visitors, setVisitors] = useState(null);
+  const [ideas, setIdeas] = useState(null);
+  useEffect(() => { loadSuggestions().then((result) => setIdeas(result.items)); }, []);
   useEffect(() => {
     let active = true;
     const read = () => {
@@ -48,7 +51,7 @@ export default function DashboardAppPage() {
       <Container maxWidth="xl">
         {failed && <Alert severity="error" action={<Button onClick={() => load()}>Try again</Button>}>The dashboard could not be loaded.</Alert>}
         {!failed && !data && <p>Loading the dashboard…</p>}
-        {data && <DashboardView {...data} visitors={visitors} Link={Link} onRefresh={() => { setData(null); load(); }} />}
+        {data && <DashboardView {...data} visitors={visitors} ideas={ideas} Link={Link} onRefresh={() => { setData(null); load(); }} />}
       </Container>
     </>
   );

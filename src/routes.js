@@ -26,6 +26,7 @@ import ResetPassword from './pages/ResetPassword';
 import InventoryPage from './pages/InventoryPage';
 import Reviews from './pages/Reviews';
 import SiteHealth from './pages/SiteHealth';
+import Suggestions from './pages/Suggestions';
 
 // ----------------------------------------------------------------------
 
@@ -42,6 +43,7 @@ export default function Router() {
         { path: 'inventory', element: <InventoryPage /> },
         { path: 'reviews', element: <Reviews /> },
         { path: 'health', element: <SiteHealth /> },
+        { path: 'suggestions', element: <Suggestions /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'add-product', element: <AddProduct/> },
         { path: 'category', element: <Category/> },
