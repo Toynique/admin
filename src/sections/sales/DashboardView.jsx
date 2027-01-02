@@ -1,4 +1,5 @@
 import SalesView from './SalesView'
+import VisitorsView from './VisitorsView'
 import { ordersCsv, waiting } from '../../utils/salesStats'
 
 function download(orders) {
@@ -10,7 +11,7 @@ function download(orders) {
   URL.revokeObjectURL(url)
 }
 
-export default function DashboardView({ orders, products, openBugs, Link, now, onRefresh }) {
+export default function DashboardView({ orders, products, openBugs, Link, now, onRefresh, visitors }) {
   const work = waiting(orders)
   const low = (products || []).filter(toy => Number.isSafeInteger(toy.remainingProduct) && toy.remainingProduct >= 0 && toy.remainingProduct <= 5).sort((a, b) => a.remainingProduct - b.remainingProduct)
   const unclear = (products || []).filter(toy => !Number.isSafeInteger(toy.remainingProduct) || toy.remainingProduct < 0).length
@@ -33,6 +34,7 @@ export default function DashboardView({ orders, products, openBugs, Link, now, o
         ))}
       </div>
       {unclear > 0 && <p className="sd-note">{unclear} {unclear === 1 ? 'toy has' : 'toys have'} a missing or invalid stock count.</p>}
+      <VisitorsView visitors={visitors} />
       <SalesView orders={orders} now={now} />
       {low.length > 0 && (
         <section className="sd-panel">

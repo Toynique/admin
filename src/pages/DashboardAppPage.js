@@ -23,6 +23,19 @@ export default function DashboardAppPage() {
         });
       });
   }, []);
+  const [visitors, setVisitors] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const read = () => {
+      if (document.visibilityState !== 'visible') return;
+      axios.get(`${Url}/api/visits`, { timeout: 15000 })
+        .then(({ data: numbers }) => { if (active && Array.isArray(numbers?.days) && numbers.days.length) setVisitors(numbers); })
+        .catch(() => {});
+    };
+    read();
+    const timer = window.setInterval(read, 20000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal);
@@ -35,7 +48,7 @@ export default function DashboardAppPage() {
       <Container maxWidth="xl">
         {failed && <Alert severity="error" action={<Button onClick={() => load()}>Try again</Button>}>The dashboard could not be loaded.</Alert>}
         {!failed && !data && <p>Loading the dashboard…</p>}
-        {data && <DashboardView {...data} Link={Link} onRefresh={() => { setData(null); load(); }} />}
+        {data && <DashboardView {...data} visitors={visitors} Link={Link} onRefresh={() => { setData(null); load(); }} />}
       </Container>
     </>
   );

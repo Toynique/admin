@@ -39,3 +39,7 @@
 .sd-bugside{display:grid;gap:8px;justify-items:end;flex:none}.sd-bugside>b{font-size:22px}
 .sd-tag{display:inline-block;padding:2px 10px;border-radius:99px;background:#FDE8E6;color:#B42318;font-size:12px;font-weight:700}
 .sd-tag.image{background:#FFF3D6;color:#8A5A00}.sd-tag.request{background:#E3EEFA;color:#1C4F86}
+.sd-visit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:14px}
+.sd-live i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#22A35A}
+.sd-visit .sd-short{height:90px}
+@media (max-width:900px){.sd-visit{grid-template-columns:repeat(2,minmax(0,1fr))}.sd-visit .sd-panel{grid-column:1/-1}}
