@@ -8,6 +8,7 @@ import PageHead from '../components/page/PageHead';
 
 import { billLabel, inferredInr } from '../utils/orderBill';
 import { currentChannels } from '../utils/shipmentMessages';
+import { riskyOrders } from '../utils/insights';
 
 function matchesOrder(row, id) {
   return String(row?._id) === id && Array.isArray(row?.product) && row.product.every(item => item && typeof item === 'object')
@@ -95,6 +96,15 @@ const OrderView = () => {
     }
   }, [orderFind])
 
+  const [warnings, setWarnings] = useState([])
+  useEffect(() => {
+    let active = true
+    setWarnings([])
+    axios.get(`${Url}/api/order`, { timeout: 20000 })
+      .then(({ data }) => { if (active && Array.isArray(data)) setWarnings(riskyOrders(data).find(item => String(item.id) === orderId)?.reasons || []) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [orderId])
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
   const advance = async step => {
@@ -137,6 +147,7 @@ const OrderView = () => {
       {NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}
       {['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
     </PageHead>
+    {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
     {order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
     {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
     {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}

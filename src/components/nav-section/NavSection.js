@@ -20,7 +20,7 @@ export default function NavSection({ data = [], badges = {}, ...other }) {
         <List
           key={group.heading}
           sx={{ px: 1.5, py: 0.5 }}
-          subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', color: '#8E9BAA', lineHeight: '32px', px: 1.5 }}>{group.heading}</ListSubheader>}
+          subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', color: '#C89F86', lineHeight: '32px', px: 1.5 }}>{group.heading}</ListSubheader>}
         >
           {group.items.map((item) => (
             <StyledNavItem key={item.path} component={RouterLink} to={item.path}>

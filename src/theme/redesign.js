@@ -2,6 +2,7 @@
 export default function redesign(theme) {
   const line = '1px solid #E7E2DA';
   return {
+    MuiCssBaseline: { styleOverrides: { body: { backgroundColor: '#FBF7F0' } } },
     MuiCard: { styleOverrides: { root: { boxShadow: 'none', border: line, borderRadius: 14, position: 'relative', zIndex: 0 } } },
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 10, minHeight: 38, boxShadow: 'none' } } },
     MuiTableContainer: { styleOverrides: { root: { background: '#fff', border: line, borderRadius: 14 } } },
@@ -11,6 +12,6 @@ export default function redesign(theme) {
     MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 10, background: '#fff' } } },
     MuiChip: { styleOverrides: { root: { borderRadius: 999, fontWeight: 700 } } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 16 } } },
-    MuiTypography: { ...theme.components?.MuiTypography, styleOverrides: { h4: { letterSpacing: '-0.01em' }, paragraph: { marginBottom: theme.spacing(2) }, gutterBottom: { marginBottom: theme.spacing(1) } } },
+    MuiTypography: { ...theme.components?.MuiTypography, styleOverrides: { h4: { fontFamily: '"Young Serif", Georgia, serif', fontWeight: 400, color: '#3A1D10' }, paragraph: { marginBottom: theme.spacing(2) }, gutterBottom: { marginBottom: theme.spacing(1) } } },
   };
 }

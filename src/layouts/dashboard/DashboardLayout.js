@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 //
 import Header from './header';
 import Nav from './nav';
+import BottomBar from './BottomBar';
 
 // ----------------------------------------------------------------------
 
@@ -54,6 +55,7 @@ export default function DashboardLayout() {
       <Main>
         <Outlet />
       </Main>
+      <BottomBar onMore={() => setOpen(true)} />
     </StyledRoot>
     : null }
     </>

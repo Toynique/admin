@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
@@ -24,6 +24,26 @@ export default function DashboardAppPage() {
         });
       });
   }, []);
+  const [arrived, setArrived] = useState(0);
+  const newest = useRef(null);
+  // Looks for new orders every minute while the panel is on screen.
+  useEffect(() => {
+    if (!data?.orders) return undefined;
+    const highest = (list) => list.reduce((max, order) => Math.max(max, Number(order._id) || 0), 0);
+    if (newest.current === null) newest.current = highest(data.orders);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      axios.get(`${Url}/api/order`, { timeout: 30000 }).then(({ data: list }) => {
+        if (!Array.isArray(list)) return;
+        const count = list.filter((order) => Number(order._id) > newest.current).length;
+        if (!count) return;
+        newest.current = highest(list);
+        setArrived((old) => old + count);
+        setData((old) => old && { ...old, orders: list });
+      }).catch(() => {});
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [data]);
   const [visitors, setVisitors] = useState(null);
   const [ideas, setIdeas] = useState(null);
   useEffect(() => { loadSuggestions().then((result) => setIdeas(result.items)); }, []);
@@ -51,6 +71,7 @@ export default function DashboardAppPage() {
       <Container maxWidth="xl">
         {failed && <Alert severity="error" action={<Button onClick={() => load()}>Try again</Button>}>The dashboard could not be loaded.</Alert>}
         {!failed && !data && <p>Loading the dashboard…</p>}
+        {arrived > 0 && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setArrived(0)} action={<Button component={Link} to="/dashboard/orders">Open orders</Button>}>{arrived === 1 ? 'A new order has arrived.' : `${arrived} new orders have arrived.`}</Alert>}
         {data && <DashboardView {...data} visitors={visitors} ideas={ideas} Link={Link} onRefresh={() => { setData(null); load(); }} />}
       </Container>
     </>

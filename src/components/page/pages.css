@@ -1,5 +1,5 @@
 .tq-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
-.tq-head h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.01em}
+.tq-head h1{margin:0;font-family:'Young Serif',Georgia,serif;font-size:28px;font-weight:400;color:#3A1D10}
 .tq-head p{margin:4px 0 0;color:#637381;font-size:14px}
 .tq-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-panel{background:#fff;border:1px solid #E7E2DA;border-radius:14px;padding:16px;margin-bottom:16px}

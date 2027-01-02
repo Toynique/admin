@@ -1,5 +1,6 @@
 import '../sales/sales.css'
-import { briefing, forecast, patterns, riskyOrders, stockForecast, toFollowUp } from '../../utils/insights'
+import AskBox from './AskBox'
+import { briefing, delayed, forecast, patterns, reviewRequests, riskyOrders, stockForecast, toFollowUp, toyScores } from '../../utils/insights'
 
 const Panel = ({ title, note, children }) => (
   <section className="sd-panel sd-gap">
@@ -9,18 +10,31 @@ const Panel = ({ title, note, children }) => (
   </section>
 )
 
-export default function InsightsView({ orders, products, Link, now }) {
+export default function InsightsView({ orders, products, reviews, Link, now, question }) {
   const at = now ?? Date.now()
   const next = forecast(orders, at)
   const risky = riskyOrders(orders)
   const follow = toFollowUp(orders, at)
   const stock = products && stockForecast(orders, products, at)
   const found = patterns(orders)
+  const late = delayed(orders, at)
+  const ask = products && reviews && reviewRequests(orders, products, reviews, at)
+  const scores = products && reviews && toyScores(orders, products, reviews, at)
   return (
     <div className="sd">
       <Panel title="Today’s briefing">
-        <ul className="sd-brief">{briefing({ orders, products }, at).map((line) => <li key={line}>{line}</li>)}</ul>
+        <ul className="sd-brief">{briefing({ orders, products }, at).map((point) => <li key={point.text}>{point.text}</li>)}</ul>
       </Panel>
+      <AskBox key={question || 'ask'} data={{ orders, products: products || [] }} now={at} question={question} />
+      {late.length > 0 && (
+        <Panel title="Delayed orders">
+          <ul className="sd-list">
+            {late.slice(0, 10).map((item) => (
+              <li key={item.id}><div className="sd-row"><span><Link to={`/dashboard/order/${item.id}`}>Order {item.id}</Link> · {item.name}</span><b>{item.what} for {item.days} days</b></div></li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel title="Next 7 days" note="An estimate from your last four weeks, giving recent weeks more weight.">
         {next ? <p className="sd-big">About ₹{Math.round(next.sales / 100).toLocaleString('en-IN')} from {next.orders} {next.orders === 1 ? 'order' : 'orders'}</p>
           : <p className="sd-none">Needs at least 10 orders over three weeks or more.</p>}
@@ -56,6 +70,30 @@ export default function InsightsView({ orders, products, Link, now }) {
           ))}
         </ul>
       </Panel>
+      <Panel title="Ask for reviews" note="Delivered in the last 45 days, not reviewed yet. You read and send each message.">
+        {!ask && <p className="sd-none">Reviews could not be loaded.</p>}
+        {ask && ask.length === 0 && <p className="sd-none">Nobody to ask right now.</p>}
+        <ul className="sd-list">
+          {(ask || []).slice(0, 10).map((item) => (
+            <li key={item.id}><div className="sd-row">
+              <span><Link to={`/dashboard/order/${item.id}`}>{item.name}</Link> · {item.toys}</span>
+              {item.whatsapp ? <a className="sd-open" href={item.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a> : <small>No phone number</small>}
+            </div></li>
+          ))}
+        </ul>
+      </Panel>
+      {scores && (
+        <Panel title="Every toy, and its next step" note="Sold in the last 30 days, with the 30 days before in brackets.">
+          <ul className="sd-list">
+            {scores.map((item) => (
+              <li key={item.id}><div className="sd-row">
+                <span><b>{item.name}</b><small> · sold {item.sold} ({item.before}){item.rating && ` · ★ ${item.rating}`}</small></span>
+                <span className={item.rank === 1 ? 'sd-tag' : 'sd-do'}>{item.action}</span>
+              </div></li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel title="What your orders show">
         {found.length === 0 && <p className="sd-none">Patterns appear after about 20 orders.</p>}
         <ul className="sd-brief">{found.map((line) => <li key={line}>{line}</li>)}</ul>

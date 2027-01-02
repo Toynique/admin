@@ -19,7 +19,7 @@ const HEADER_MOBILE = 64;
 const HEADER_DESKTOP = 68;
 
 const StyledRoot = styled(AppBar)(({ theme }) => ({
-  ...bgBlur({ color: theme.palette.background.default }),
+  ...bgBlur({ color: '#FBF7F0' }),
   boxShadow: 'none',
   [theme.breakpoints.up('lg')]: {
     width: `calc(100% - ${NAV_WIDTH + 1}px)`,

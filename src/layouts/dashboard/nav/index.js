@@ -15,7 +15,7 @@ import useOpenBugs from './useOpenBugs';
 // ----------------------------------------------------------------------
 
 const NAV_WIDTH = 248;
-const NAV_COLOR = '#1F2933';
+const NAV_COLOR = '#3B1A0C';
 
 // ----------------------------------------------------------------------
 
@@ -45,8 +45,8 @@ export default function Nav({ openNav, onCloseNav }) {
       }}
     >
       <Box sx={{ px: 3, pt: 3, pb: 2 }}>
-        <Typography variant="h6" sx={{ color: '#fff', lineHeight: 1.2 }}>Toynique</Typography>
-        <Typography variant="caption" sx={{ color: '#8E9BAA' }}>Admin panel</Typography>
+        <Typography variant="h6" sx={{ color: '#fff', lineHeight: 1.2, fontFamily: '"Young Serif", Georgia, serif', fontWeight: 400, fontSize: 24 }}>Toynique</Typography>
+        <Typography variant="caption" sx={{ color: '#D9B9A3' }}>Shop control room</Typography>
       </Box>
 
       <NavSection data={navConfig} badges={{ health: openBugs }} />

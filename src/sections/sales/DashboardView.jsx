@@ -1,5 +1,6 @@
 import SalesView from './SalesView'
 import VisitorsView from './VisitorsView'
+import Hero from './Hero'
 import SuggestionList from '../health/SuggestionList'
 import { ordersCsv, waiting } from '../../utils/salesStats'
 import { briefing } from '../../utils/insights'
@@ -26,15 +27,10 @@ export default function DashboardView({ orders, products, openBugs, Link, now, o
   ]
   return (
     <div className="sd">
-      <div className="sd-head">
-        <h2>Needs your attention</h2>
-        <div className="sd-range">{onRefresh && <button type="button" onClick={onRefresh}>Refresh</button>}<button type="button" onClick={() => download(orders)} disabled={!orders.length}>Download orders</button></div>
-      </div>
-      <section className="sd-panel sd-gap">
-        <h3>Today’s briefing</h3>
-        <ul className="sd-brief">{briefing({ orders, products }, now ?? Date.now()).map((line) => <li key={line}>{line}</li>)}</ul>
-        <Link to="/dashboard/insights">See all insights</Link>
-      </section>
+      <Hero points={briefing({ orders, products }, now ?? Date.now())} now={now ?? Date.now()} Link={Link}>
+        {onRefresh && <button type="button" onClick={onRefresh}>Refresh</button>}
+        <button type="button" onClick={() => download(orders)} disabled={!orders.length}>Download orders</button>
+      </Hero>
       <div className="sd-todo">
         {tiles.map(([label, value, to]) => (
           <Link key={label} to={to} className={value > 0 ? 'on' : ''}><b>{value}</b><span>{label}</span></Link>

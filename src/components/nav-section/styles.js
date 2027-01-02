@@ -9,7 +9,7 @@ export const StyledNavItem = styled((props) => <ListItemButton disableGutters {.
   height: 44,
   marginBottom: 2,
   paddingLeft: 4,
-  color: '#D5DCE4',
+  color: '#F3E4D8',
   borderRadius: 10,
   '&:hover': { backgroundColor: 'rgba(255,255,255,.08)' },
   '&.active': { backgroundColor: '#F2C14E', color: '#2B1B0E', fontWeight: 700 },

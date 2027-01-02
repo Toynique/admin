@@ -111,10 +111,22 @@ export function patterns(orders) {
   return out
 }
 
-// The day's position in a few plain sentences.
+// The day's position as short, actionable points: what it says, where to go and how urgent it is.
 export function briefing({ orders, products }, now = Date.now()) {
-  const lines = []
+  const points = []
+  const point = (tone, text, to, cta) => points.push({ tone, text, to, cta })
   const sales = orders.filter(isSale)
+  const waiting = sales.filter(order => order.currentOrderStatus === 'confirmed')
+  if (waiting.length) {
+    const age = Math.floor((now - Math.min(...waiting.map(time))) / DAY)
+    point('urgent', `Accept ${many(waiting.length, 'order', 'orders')} first${age >= 1 ? `; the oldest has waited ${many(age, 'day', 'days')}` : ''}.`, '/dashboard/orders', 'Open orders')
+  }
+  const risky = riskyOrders(orders).length
+  if (risky) point('warn', `Call the buyer on ${many(risky, 'cash order', 'cash orders')} before packing.`, '/dashboard/insights', 'See which')
+  const unfinished = toFollowUp(orders, now).length
+  if (unfinished) point('warn', `${many(unfinished, 'buyer', 'buyers')} did not finish paying this week.`, '/dashboard/insights', 'Follow up')
+  const soon = stockForecast(orders, products || [], now).filter(item => item.daysLeft <= 14)
+  if (soon.length) point('warn', soon[0].left ? `${soon[0].name} may sell out in about ${many(soon[0].daysLeft, 'day', 'days')}.` : `${soon[0].name} is sold out and was selling well.`, '/dashboard/inventory', 'Check stock')
   const week = sales.filter(order => now - time(order) < 7 * DAY)
   const before = sales.filter(order => now - time(order) >= 7 * DAY && now - time(order) < 14 * DAY)
   let change = ''
@@ -122,17 +134,68 @@ export function briefing({ orders, products }, now = Date.now()) {
     const percent = Math.round(((total(week) - total(before)) / total(before)) * 100)
     change = percent ? `, ${percent > 0 ? 'up' : 'down'} ${Math.abs(percent)}% on the week before` : ', the same as the week before'
   }
-  lines.push(week.length ? `${rupees(total(week))} from ${many(week.length, 'order', 'orders')} in the last 7 days${change}.` : `No sales in the last 7 days${change}. A banner or a social post could help.`)
-  const waiting = sales.filter(order => order.currentOrderStatus === 'confirmed')
-  if (waiting.length) {
-    const age = Math.floor((now - Math.min(...waiting.map(time))) / DAY)
-    lines.push(`Accept ${many(waiting.length, 'order', 'orders')} first${age >= 1 ? `; the oldest has waited ${many(age, 'day', 'days')}` : ''}.`)
-  }
-  const risky = riskyOrders(orders).length
-  if (risky) lines.push(`Call the buyer on ${many(risky, 'cash order', 'cash orders')} before packing.`)
-  const unfinished = toFollowUp(orders, now).length
-  if (unfinished) lines.push(`${many(unfinished, 'buyer', 'buyers')} did not finish paying this week and may need a message.`)
-  const soon = stockForecast(orders, products || [], now).filter(item => item.daysLeft <= 14)
-  if (soon.length) lines.push(soon[0].left ? `${soon[0].name} may sell out in about ${many(soon[0].daysLeft, 'day', 'days')}.` : `${soon[0].name} is sold out and was selling well.`)
-  return lines
+  point('info', week.length ? `${rupees(total(week))} from ${many(week.length, 'order', 'orders')} in the last 7 days${change}.` : `No sales in the last 7 days${change}. A banner or a social post could help.`, '/dashboard/insights', 'See insights')
+  return points
+}
+
+const since = (order, state) => {
+  const entry = [...(order.orderStatus || [])].reverse().find(item => item?.status === state)
+  const at = new Date(entry?.time || order.updatedAt || order.createdAt).getTime()
+  return Number.isFinite(at) ? at : null
+}
+const LIMITS = { confirmed: [1, 'not accepted'], processing: [2, 'not dispatched'], dispatched: [7, 'not delivered'], 'out for delivery': [2, 'still out for delivery'] }
+
+// Orders that have sat at one step for too long.
+export function delayed(orders, now = Date.now()) {
+  return orders.filter(order => isSale(order) && LIMITS[order.currentOrderStatus]).map(order => {
+    const [limit, what] = LIMITS[order.currentOrderStatus]
+    const start = since(order, order.currentOrderStatus)
+    const days = start === null ? 0 : Math.floor((now - start) / DAY)
+    return { id: order._id, name: order.address?.receiver || 'Customer', what, days, late: days > limit }
+  }).filter(item => item.late).sort((a, b) => b.days - a.days)
+}
+
+const toyIds = (order, products) => (order.product || []).map(line => products.find(toy => toy.productName === line.productName)?._id).filter(Boolean)
+
+// Buyers whose toy arrived in the last 45 days and who have not reviewed it.
+export function reviewRequests(orders, products, reviews, now = Date.now()) {
+  const done = new Set(reviews.map(review => `${review.userId}|${review.productId}`))
+  const asked = []
+  return orders.filter(order => {
+    if (order.currentOrderStatus !== 'delivered') return false
+    const at = since(order, 'delivered')
+    if (at === null || now - at < 2 * DAY || now - at > 45 * DAY) return false
+    const ids = toyIds(order, products)
+    if (!ids.length || ids.some(id => done.has(`${order.userId}|${id}`))) return false
+    if (asked.some(other => samePerson(other, order))) return false
+    asked.push(order)
+    return true
+  }).map(order => {
+    const phone = phoneOf(order)
+    const name = order.address?.receiver || 'there'
+    const text = `Hello ${name}, this is Toynique. We hope your new friend has settled in. Could you rate it under My Orders on toyniquetoys.com? Thank you.`
+    const number = indian(order) && phone.length === 10 ? `91${phone}` : `${String(order.address?.country?.code || '').replace(/\D/g, '')}${phone}`
+    return { id: order._id, name, toys: (order.product || []).map(line => line.productName).join(', '), whatsapp: phone.length >= 8 ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : null }
+  })
+}
+
+// One next step for every toy, the most pressing first.
+export function toyScores(orders, products, reviews, now = Date.now()) {
+  const sales = orders.filter(isSale)
+  const soldIn = (name, from, to) => sales.filter(order => now - time(order) >= from * DAY && now - time(order) < to * DAY)
+    .reduce((n, order) => n + (order.product || []).filter(line => line.productName === name).reduce((m, line) => m + quantity(line), 0), 0)
+  return products.map(toy => {
+    const sold = soldIn(toy.productName, 0, 30)
+    const before = soldIn(toy.productName, 30, 60)
+    const stars = reviews.filter(review => review.productId === toy._id && review.status === 'published').map(review => review.rating)
+    const rating = stars.length ? Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10 : null
+    let step = [5, 'Doing well. Keep it in stock.']
+    if (toy.remainingProduct === 0) step = [1, sold || before ? 'Restock: it sells and there is none left.' : 'Sold out. Restock or hide it.']
+    else if (sold && toy.remainingProduct <= sold / 2) step = [1, 'Restock soon: under two weeks of stock.']
+    else if ((toy.images?.length || 0) < 3) step = [2, 'Add more photos.']
+    else if (!sold) step = [3, 'No sale in 30 days: try a banner or a new first photo.']
+    else if (before && sold < before / 2) step = [3, 'Sales have more than halved: feature it again.']
+    else if (!stars.length) step = [4, 'Selling, but no review yet: ask buyers.']
+    return { id: toy._id, name: toy.productName, sold, before, rating, left: toy.remainingProduct, rank: step[0], action: step[1] }
+  }).sort((a, b) => a.rank - b.rank || b.sold - a.sold)
 }
