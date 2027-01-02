@@ -54,7 +54,7 @@ const ReturnParcel = ({ order, onDone }) => {
           <TextField select label="Why it came back" value={form.reason} onChange={change('reason')}>
             {Object.entries(returnLabels).filter(([key]) => !(delivered && key === 'refused')).map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
           </TextField>
-          {delivered && <Alert severity="warning">Accept a defect or damage claim only if the customer reported it within 48 hours of delivery{deliveredAt ? ` (delivered ${new Date(deliveredAt).toLocaleString('en-IN')})` : ''}. No return for a change of mind.</Alert>}
+          {delivered && <Alert severity="warning">Courier damage or a wrong item: accept only if reported within 48 hours of delivery. Manufacturing defect: 6-month warranty{deliveredAt ? ` (delivered ${new Date(deliveredAt).toLocaleString('en-IN')})` : ''}. No return for a change of mind.</Alert>}
           {fault && <TextField select label="What you will do" value={form.resolution} onChange={change('resolution')}>
             <MenuItem value="refund">Refund</MenuItem>
             <MenuItem value="replacement">Send a replacement</MenuItem>
