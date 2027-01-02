@@ -159,7 +159,7 @@ const OrderView = () => {
     : order.refund.status === 'awaiting_choice' ? `Refund of ${owed} due. Waiting for the customer to choose where it goes.`
       : order.refund.status === 'paid' ? `Refund of ${owed} sent by hand. Reference ${order.refund.reference}.`
       : order.refund.status === 'credited' ? `Refund of ${owed} added to the customer’s Toynique Credits.`
-        : order.refund.status === 'manual' ? `Send ${owed} by hand${order.refund.to === 'bank' ? ` to UPI ID ${order.refund.account}` : ': the automatic refund failed'}.`
+        : order.refund.status === 'manual' ? `Send ${owed} by hand${order.refund.to === 'bank' ? (order.refund.account ? ` to UPI ID ${order.refund.account}` : ' by UPI or bank transfer') : ': the automatic refund failed'}.`
           : `Refund of ${owed} to the original payment method: ${order.refund.status}.`
 
   return <Container maxWidth="xl">

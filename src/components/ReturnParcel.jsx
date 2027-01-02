@@ -10,14 +10,15 @@ const rupees = paise => `₹${(paise / 100).toLocaleString('en-IN')}`;
 // Records a parcel that came back. The server works out the money; nothing changes until Confirm.
 const ReturnParcel = ({ order, onDone }) => {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ reason: '', resolution: 'refund', shippingRupees: '', resellable: false });
+  const [form, setForm] = useState({ reason: '', resolution: 'refund', shippingRupees: '', advanceRupees: '', resellable: false });
   const [sums, setSums] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const delivered = order.currentOrderStatus === 'delivered';
   const deliveredAt = (order.orderStatus || []).find(entry => entry.status === 'delivered')?.time;
   const fault = form.reason && form.reason !== 'refused';
-  const chargeShipping = form.reason === 'refused' && order.paymentType === 'prepaid';
+  const codInTransit = order.paymentType === 'cod' && !delivered;
+  const chargeShipping = form.reason === 'refused' && (order.paymentType === 'prepaid' || Number(form.advanceRupees) > 0);
 
   const change = name => event => {
     const value = name === 'resellable' ? event.target.checked : event.target.value;
@@ -35,6 +36,7 @@ const ReturnParcel = ({ order, onDone }) => {
       } else {
         setOpen(false);
         if (data.method === 'gateway') window.alert('Return recorded. No money has been sent yet. Send the refund from this order page.');
+        else if (data.method === 'hand') window.alert(`Return recorded. Send ${rupees(data.cashPaise ?? data.refundPaise)} by UPI or bank transfer, then press Mark refund as sent.`);
         else if (data.method === 'bank') window.alert('Return recorded. The customer now chooses Toynique Credits or a bank transfer in My orders.');
         await onDone();
       }
@@ -60,12 +62,14 @@ const ReturnParcel = ({ order, onDone }) => {
             <MenuItem value="refund">Refund</MenuItem>
             <MenuItem value="replacement">Send a replacement</MenuItem>
           </TextField>}
+          {codInTransit && <TextField label="Already paid to us before delivery (₹)" type="number" inputProps={{ min: 0 }} value={form.advanceRupees} onChange={change('advanceRupees')} helperText="Leave empty if nothing was paid. Check your bank or UPI statement first." />}
           {chargeShipping && <TextField label="Shipping cost, both ways (₹)" type="number" inputProps={{ min: 1 }} value={form.shippingRupees} onChange={change('shippingRupees')} />}
           <FormControlLabel control={<Checkbox checked={form.resellable} onChange={change('resellable')} />} label="The toy can be sold again: add it back to stock" />
           {message && <Alert severity="error">{message}</Alert>}
           {sums && <Alert severity="info">
             Paid {rupees(sums.paidPaise)}{sums.deductionPaise ? `, less ${rupees(sums.deductionPaise)} shipping` : ''}. Refund {rupees(sums.refundPaise)}
             {sums.method === 'gateway' && ', which you then send from the order page as original payment or credits'}
+            {sums.method === 'hand' && ', which you send yourself and then mark as sent'}
             {sums.method === 'bank' && ', by bank transfer or Toynique Credits as they choose'}.
           </Alert>}
         </Stack>
