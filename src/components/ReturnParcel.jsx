@@ -34,7 +34,7 @@ const ReturnParcel = ({ order, onDone }) => {
         setSums(data);
       } else {
         setOpen(false);
-        if (data.refund === 'manual') window.alert(`Return recorded. The automatic refund failed: refund ${rupees(data.refundPaise)} by hand.`);
+        if (data.method === 'gateway') window.alert('Return recorded. No money has been sent yet. Send the refund from this order page.');
         else if (data.method === 'bank') window.alert('Return recorded. The customer now chooses Toynique Credits or a bank transfer in My orders.');
         await onDone();
       }
@@ -65,7 +65,7 @@ const ReturnParcel = ({ order, onDone }) => {
           {message && <Alert severity="error">{message}</Alert>}
           {sums && <Alert severity="info">
             Paid {rupees(sums.paidPaise)}{sums.deductionPaise ? `, less ${rupees(sums.deductionPaise)} shipping` : ''}. Refund {rupees(sums.refundPaise)}
-            {sums.method === 'gateway' && ', sent automatically to their original payment method'}
+            {sums.method === 'gateway' && ', which you then send from the order page as original payment or credits'}
             {sums.method === 'bank' && ', by bank transfer or Toynique Credits as they choose'}.
           </Alert>}
         </Stack>
