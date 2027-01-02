@@ -1,63 +1,23 @@
-// component
-import SvgColor from '../../../components/svg-color';
-
-// ----------------------------------------------------------------------
-
-const icon = (name) => <SvgColor src={`/assets/icons/navbar/${name}.svg`} sx={{ width: 1, height: 1 }} />;
-
+// The menu, grouped by the job being done.
 const navConfig = [
-  {
-    title: 'dashboard',
-    path: '/dashboard/app',
-    icon: icon('ic_analytics'),
-  },
-  {
-    title: 'orders',
-    path: '/dashboard/orders',
-    icon: icon('ic_order'),
-  },
-  {
-    title: 'user',
-    path: '/dashboard/user',
-    icon: icon('ic_user'),
-  },
-  {
-    title: 'product',
-    path: '/dashboard/products',
-    icon: icon('ic_cart'),
-  },
-  { title: 'inventory', path: '/dashboard/inventory', icon: icon('ic_category') },
-  {
-    title: 'category',
-    path: '/dashboard/category',
-    icon: icon('ic_category'),
-  },
-  { title: 'reviews', path: '/dashboard/reviews', icon: icon('ic_blog') },
-  {
-    title: 'blog',
-    path: '/dashboard/blog',
-    icon: icon('ic_blog'), 
-  },
-  {
-    title: 'banner',
-    path: '/dashboard/banner',
-    icon: icon('ic_banner'),
-  },
-  // {
-  //   title: 'add category',
-  //   path: '/dashboard/add-category',
-  //   icon: icon('ic_blog'),
-  // },
-  // {
-  //   title: 'login',
-  //   path: '/login',
-  //   icon: icon('ic_lock'),
-  // },
-  // {
-  //   title: 'Not found',
-  //   path: '/404',
-  //   icon: icon('ic_disabled'),
-  // },
+  { heading: 'Today', items: [
+    { title: 'Dashboard', path: '/dashboard/app', icon: 'eva:bar-chart-2-fill' },
+    { title: 'Orders', path: '/dashboard/orders', icon: 'eva:shopping-bag-fill' },
+  ] },
+  { heading: 'Toys', items: [
+    { title: 'All toys', path: '/dashboard/products', icon: 'eva:gift-fill' },
+    { title: 'Stock', path: '/dashboard/inventory', icon: 'eva:cube-fill' },
+    { title: 'Categories', path: '/dashboard/category', icon: 'eva:grid-fill' },
+  ] },
+  { heading: 'Customers', items: [
+    { title: 'Customers', path: '/dashboard/user', icon: 'eva:people-fill' },
+    { title: 'Reviews', path: '/dashboard/reviews', icon: 'eva:star-fill' },
+  ] },
+  { heading: 'Website', items: [
+    { title: 'Banners', path: '/dashboard/banner', icon: 'eva:image-fill' },
+    { title: 'Blog', path: '/dashboard/blog', icon: 'eva:book-open-fill' },
+    { title: 'Site health', path: '/dashboard/health', icon: 'eva:activity-fill', badge: 'health' },
+  ] },
 ];
 
 export default navConfig;

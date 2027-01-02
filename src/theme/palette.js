@@ -17,11 +17,11 @@ const GREY = {
 };
 
 const PRIMARY = {
-  lighter: '#D1E9FC',
-  light: '#76B0F1',
-  main: '#2065D1',
-  dark: '#103996',
-  darker: '#061B64',
+  lighter: '#F7E7DC',
+  light: '#A8694A',
+  main: '#6B3018',
+  dark: '#4A2312',
+  darker: '#2B1409',
   contrastText: '#fff',
 };
 
@@ -79,7 +79,7 @@ const palette = {
   warning: WARNING,
   error: ERROR,
   grey: GREY,
-  divider: alpha(GREY[500], 0.24),
+  divider: '#E7E2DA',
   text: {
     primary: GREY[800],
     secondary: GREY[600],
@@ -87,7 +87,7 @@ const palette = {
   },
   background: {
     paper: '#fff',
-    default: GREY[100],
+    default: '#F5F3EF',
     neutral: GREY[200],
   },
   action: {

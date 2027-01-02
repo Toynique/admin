@@ -10,6 +10,7 @@ import typography from './typography';
 import GlobalStyles from './globalStyles';
 import customShadows from './customShadows';
 import componentsOverride from './overrides';
+import redesign from './redesign';
 
 // ----------------------------------------------------------------------
 
@@ -21,7 +22,7 @@ export default function ThemeProvider({ children }) {
   const themeOptions = useMemo(
     () => ({
       palette,
-      shape: { borderRadius: 6 },
+      shape: { borderRadius: 8 },
       typography,
       shadows: shadows(),
       customShadows: customShadows(),
@@ -30,7 +31,7 @@ export default function ThemeProvider({ children }) {
   );
 
   const theme = createTheme(themeOptions);
-  theme.components = componentsOverride(theme);
+  theme.components = Object.assign(componentsOverride(theme), redesign(theme));
 
   return (
     <StyledEngineProvider injectFirst>
