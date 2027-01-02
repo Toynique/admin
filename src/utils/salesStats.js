@@ -2,6 +2,7 @@
 // The tests run this file in Node, which needs the extension.
 // eslint-disable-next-line import/extensions
 import { orderPaise } from './orderBill.js'
+// eslint-disable-next-line import/extensions
 import { isLostSale } from './returns.js'
 
 const DAY = 86400000
