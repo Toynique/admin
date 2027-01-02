@@ -177,6 +177,7 @@ const OrderView = () => {
       <Button variant="outlined" disabled={saving} onClick={() => refund(() => sendRefund(order, 'credits'))}>Refund as Toynique Credits</Button>
     </Stack>}
     {order.refund?.status === 'manual' && <Button variant="outlined" sx={{ mb: 2 }} disabled={saving} onClick={() => refund(() => markRefundSent(order))}>Mark refund as sent</Button>}
+    {order.codPay?.paidAt && order.currentOrderStatus !== 'cancelled' && !isReturned(order) && <Alert severity="error" sx={{ mb: 2 }}>Paid online after dispatch. Make sure the courier collects no cash.</Alert>}
     {order.creditPaise > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Toynique Credits used: ₹{(order.creditPaise / 100).toLocaleString('en-IN')}.{order.paymentType === 'cod' && ` Collect only ₹${toCollect.toLocaleString('en-IN')} in cash.`}</Alert>}
     {order.currentOrderStatus === 'cancelled' && (order.orderStatus || []).some(entry => entry.status === 'dispatched') && <Alert severity="error" sx={{ mb: 2 }}>Cancelled after dispatch. Ask the courier to bring the parcel back, and add the toys back to stock when they arrive.</Alert>}
     {!isReturned(order) && order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
