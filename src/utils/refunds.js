@@ -24,7 +24,7 @@ export async function sendRefund(order, to) {
 }
 
 export async function markRefundSent(order) {
-  const reference = window.prompt(`${who(order)}Check the UPI ID or account name before sending. Then enter the payment reference (UTR or Razorpay refund ID). The customer will be emailed.`);
+  const reference = window.prompt(`${who(order)}Check the UPI ID or account name before sending. Then enter the reference. For an online payment it must be the Razorpay refund ID (rfnd_…), which is checked with Razorpay. Otherwise the UPI or bank reference. The customer will be emailed.`);
   if (!reference?.trim()) return false;
   try {
     await axios.post(`${Url}/api/credits/mark-paid`, { orderId: Number(order._id), reference }, { timeout: 30000 });

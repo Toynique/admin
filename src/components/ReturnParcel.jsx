@@ -10,7 +10,7 @@ const rupees = paise => `₹${(paise / 100).toLocaleString('en-IN')}`;
 // Records a parcel that came back. The server works out the money; nothing changes until Confirm.
 const ReturnParcel = ({ order, onDone }) => {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ reason: '', resolution: 'refund', shippingRupees: '', advanceRupees: '', resellable: false });
+  const [form, setForm] = useState({ reason: '', resolution: 'refund', shippingRupees: '', advanceRupees: '', advanceReference: '', resellable: false });
   const [sums, setSums] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,6 +63,7 @@ const ReturnParcel = ({ order, onDone }) => {
             <MenuItem value="replacement">Send a replacement</MenuItem>
           </TextField>}
           {codInTransit && <TextField label="Already paid to us before delivery (₹)" type="number" inputProps={{ min: 0 }} value={form.advanceRupees} onChange={change('advanceRupees')} helperText="Leave empty if nothing was paid. Check your bank or UPI statement first." />}
+          {codInTransit && Number(form.advanceRupees) > 0 && <TextField label="UPI or bank reference of that payment" value={form.advanceReference} onChange={change('advanceReference')} />}
           {chargeShipping && <TextField label="Shipping cost, both ways (₹)" type="number" inputProps={{ min: 1 }} value={form.shippingRupees} onChange={change('shippingRupees')} />}
           <FormControlLabel control={<Checkbox checked={form.resellable} onChange={change('resellable')} />} label="The toy can be sold again: add it back to stock" />
           {message && <Alert severity="error">{message}</Alert>}
