@@ -2,6 +2,7 @@
 // The tests run this file in Node, which needs the extension.
 // eslint-disable-next-line import/extensions
 import { orderPaise } from './orderBill.js'
+import { isLostSale } from './returns.js'
 
 const DAY = 86400000
 const IST = 5.5 * 3600000
@@ -12,7 +13,7 @@ const dayKey = number => new Date(number * DAY).toISOString().slice(0, 10)
 const cancelled = order => order.currentOrderStatus === 'cancelled'
 // An online order nobody paid for is an abandoned checkout, not a sale.
 const unpaid = order => order.paymentType === 'prepaid' && order.paymentStatus !== 'success'
-const isSale = order => !cancelled(order) && !unpaid(order)
+const isSale = order => !cancelled(order) && !unpaid(order) && !isLostSale(order)
 
 const total = list => list.reduce((sum, order) => sum + (orderPaise(order) ?? 0), 0)
 const quantity = line => {

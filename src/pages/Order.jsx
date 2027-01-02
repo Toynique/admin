@@ -9,6 +9,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 
 import { Url, orderStatusMessage } from '../url/url';
 import updateOrder from '../utils/updateOrder';
+import { isReturned } from '../utils/returns';
 import { cancelLabel } from '../utils/cancelLabel';
 
 import PageHead from '../components/page/PageHead';
@@ -259,7 +260,7 @@ const Order = () => {
                       <td data-label="Bill" className="tq-num">{billLabel(orderValue)}</td>
                       <td data-label="Items">{orderValue.product.length}</td>
                       <td data-label="Payment"><span className={`tq-pill ${tone}`}>{text}</span></td>
-                      <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`} style={orderValue.currentOrderStatus === 'cancelled' ? { textTransform: 'none' } : undefined}>{orderValue.currentOrderStatus === 'cancelled' ? cancelLabel(orderValue) : statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
+                      <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`} style={orderValue.currentOrderStatus === 'cancelled' ? { textTransform: 'none' } : undefined}>{orderValue.currentOrderStatus === 'cancelled' ? cancelLabel(orderValue) : (isReturned(orderValue) && 'Returned') || statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
                       {currentOrderStatus === 'cancelled' && <td data-label="Reason">{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>}
                       <td data-label="Actions">
                         <div className="tq-actions">

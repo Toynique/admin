@@ -2,6 +2,7 @@
 // The tests run this file in Node, which needs the extension.
 // eslint-disable-next-line import/extensions
 import { orderPaise } from './orderBill.js'
+import { isLostSale, isReturned } from './returns.js'
 
 const DAY = 86400000
 const IST = 5.5 * 3600000
@@ -11,7 +12,7 @@ const PARTS = ['Night (12–6 am)', 'Morning (6 am–12)', 'Afternoon (12–6 pm
 const time = order => new Date(order.createdAt).getTime()
 const cancelled = order => order.currentOrderStatus === 'cancelled'
 const unpaid = order => order.paymentType === 'prepaid' && order.paymentStatus !== 'success'
-const isSale = order => !cancelled(order) && !unpaid(order)
+const isSale = order => !cancelled(order) && !unpaid(order) && !isLostSale(order)
 const total = list => list.reduce((sum, order) => sum + (orderPaise(order) ?? 0), 0)
 const quantity = line => {
   const count = Number(line?.productQuantity ?? line?.quantity)
@@ -32,6 +33,8 @@ export function riskyOrders(orders) {
     const reasons = []
     const earlier = others.filter(cancelled).length
     if (earlier) reasons.push(`${many(earlier, 'earlier order', 'earlier orders')} cancelled`)
+    const refused = others.filter(other => other.returned?.reason === 'refused').length
+    if (refused) reasons.push(`${many(refused, 'parcel', 'parcels')} refused at the door before`)
     const open = others.filter(other => other.paymentType === 'cod' && ['pending', 'confirmed', 'processing'].includes(other.currentOrderStatus)).length
     if (open) reasons.push(`${many(open, 'other cash order', 'other cash orders')} still open`)
     if (units(order) >= 5) reasons.push(`${units(order)} toys in one cash order`)
@@ -147,7 +150,7 @@ const LIMITS = { confirmed: [1, 'not accepted'], processing: [2, 'not dispatched
 
 // Orders that have sat at one step for too long.
 export function delayed(orders, now = Date.now()) {
-  return orders.filter(order => isSale(order) && LIMITS[order.currentOrderStatus]).map(order => {
+  return orders.filter(order => isSale(order) && !isReturned(order) && LIMITS[order.currentOrderStatus]).map(order => {
     const [limit, what] = LIMITS[order.currentOrderStatus]
     const start = since(order, order.currentOrderStatus)
     const days = start === null ? 0 : Math.floor((now - start) / DAY)
@@ -162,7 +165,7 @@ export function reviewRequests(orders, products, reviews, now = Date.now()) {
   const done = new Set(reviews.map(review => `${review.userId}|${review.productId}`))
   const asked = []
   return orders.filter(order => {
-    if (order.currentOrderStatus !== 'delivered') return false
+    if (order.currentOrderStatus !== 'delivered' || isReturned(order)) return false
     const at = since(order, 'delivered')
     if (at === null || now - at < 2 * DAY || now - at > 45 * DAY) return false
     const ids = toyIds(order, products)

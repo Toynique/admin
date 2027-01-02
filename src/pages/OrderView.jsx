@@ -5,6 +5,8 @@ import { useSelector } from 'react-redux';
 import axios from 'axios';
 import { Url } from '../url/url';
 import PageHead from '../components/page/PageHead';
+import ReturnParcel from '../components/ReturnParcel';
+import { isReturned, returnLabels } from '../utils/returns';
 
 import { billLabel, inferredInr } from '../utils/orderBill';
 import { currentChannels } from '../utils/shipmentMessages';
@@ -145,11 +147,13 @@ const OrderView = () => {
   return <Container maxWidth="xl">
     <PageHead title={`Order #${orderId}`} note={order.createdAt ? `Placed ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}>
       <Button onClick={() => navigate('/dashboard/orders')}>Back to orders</Button>
-      {NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}
+      {!isReturned(order) && NEXT_STEP[order.currentOrderStatus] && <Button variant="outlined" disabled={saving} onClick={() => advance(NEXT_STEP[order.currentOrderStatus])}>{NEXT_STEP[order.currentOrderStatus].label}</Button>}
+      {!isReturned(order) && ['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <ReturnParcel order={order} onDone={orderFind} />}
       {['dispatched', 'out for delivery', 'delivered'].includes(order.currentOrderStatus) && <Button variant="contained" disabled={printing} onClick={async () => { setPrinting(true); await openInvoice(orderId); setPrinting(false) }}>{printing ? 'Preparing…' : 'Print invoice'}</Button>}
     </PageHead>
     {warnings.length > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Call the buyer before packing: {warnings.join('; ')}.</Alert>}
-    {order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
+    {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}{order.refund?.status === 'manual' ? ' The automatic refund failed: refund by hand.' : ''}</Alert>}
+    {!isReturned(order) && order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}
     {inferredInr(order) && <Alert severity="info" sx={{ mb: 2 }}>* INR inferred from legacy checkout records. The original order has no currency code.</Alert>}
     {fromList && <Alert severity="info" sx={{ mb: 2 }}>Showing the latest matching record from the orders list. The detail service is unavailable.</Alert>}
     <div className="tq-three">
