@@ -215,11 +215,11 @@ const Order = () => {
 
         <div className="tq-panel">
           <form className="tq-tools" onSubmit={e => filterWithDate(e)}>
-            <label className="tq-grow">Order number on this page<input type="search" className="tq-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="e.g. 100139" /></label>
-            <label>From<input type="date" className="tq-input" value={startDate} onChange={e => { setPage(1); setStartDate(e.target.value) }} /></label>
-            <label>To<input type="date" className="tq-input" value={endDate} onChange={e => { setPage(1); setEndDate(e.target.value) }} /></label>
-            <label>Rows
-              <select className="tq-input" defaultValue={limit} onChange={e => { setPage(1); setLimit(e.target.value) }}>
+            <label htmlFor="tq-order" className="tq-grow">Order number on this page<input id="tq-order" type="search" className="tq-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="e.g. 100139" /></label>
+            <label htmlFor="tq-from">From<input id="tq-from" type="date" className="tq-input" value={startDate} onChange={e => { setPage(1); setStartDate(e.target.value) }} /></label>
+            <label htmlFor="tq-to">To<input id="tq-to" type="date" className="tq-input" value={endDate} onChange={e => { setPage(1); setEndDate(e.target.value) }} /></label>
+            <label htmlFor="tq-rows">Rows
+              <select id="tq-rows" className="tq-input" defaultValue={limit} onChange={e => { setPage(1); setLimit(e.target.value) }}>
                 {[10, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
