@@ -3,6 +3,7 @@ import { Alert, Button, CircularProgress, Container, Stack, Typography } from '@
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux';
 import axios from 'axios';
+import { markRefundSent, sendRefund } from '../utils/refunds';
 import { Url } from '../url/url';
 import PageHead from '../components/page/PageHead';
 import ReturnParcel from '../components/ReturnParcel';
@@ -144,32 +145,10 @@ const OrderView = () => {
   const copyAddress = () => navigator.clipboard.writeText(label).then(() => setCopied(true)).catch(() => window.alert('The address could not be copied.'))
   const facts = rows => <dl className="tq-facts">{rows.filter(([, value]) => value).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
 
-  const sendRefund = async (to) => {
-    let note = ''
-    if (to === 'credits') {
-      note = window.prompt(`Give ${owed} as Toynique Credits only if the customer asked for it. Credits cannot be withdrawn as cash. How did they ask? (for example: email of 2 January)`)
-      if (!note?.trim()) return
-    } else if (!window.confirm(`Send ${owed} to the original payment method? This cannot be undone.`)) return
+  const refund = async (action) => {
     setSaving(true)
-    try {
-      const res = await axios.post(`${Url}/api/credits/send-refund`, { orderId: Number(orderId), to, note })
-      if (res.data.started === false) window.alert(`The automatic refund failed. Refund ${owed} by hand, then mark it as sent.`)
-      await orderFind()
-    } catch (error) {
-      window.alert(error.response?.data?.message || 'This could not be confirmed. Reload the order before trying again.')
-    }
+    if (await action()) await orderFind()
     setSaving(false)
-  }
-
-  const markRefundSent = async () => {
-    const reference = window.prompt('Payment reference (UTR or Razorpay refund ID). The customer will be emailed.')
-    if (!reference?.trim()) return
-    try {
-      await axios.post(`${Url}/api/credits/mark-paid`, { orderId: Number(orderId), reference })
-      orderFind()
-    } catch (error) {
-      window.alert(error.response?.data?.message || 'This could not be saved. Please try again.')
-    }
   }
 
   // Cash still to be collected after credits, and where any refund stands.
@@ -194,10 +173,10 @@ const OrderView = () => {
     {isReturned(order) && <Alert severity="warning" sx={{ mb: 2 }}>Returned: {returnLabels[order.returned.reason] || order.returned.reason}. {order.returned.resolution === 'replacement' ? 'Send a replacement.' : `Refund ₹${(order.returned.refundPaise / 100).toLocaleString('en-IN')}.`}</Alert>}
     {refundNote && <Alert severity={order.refund.status === 'manual' ? 'error' : 'info'} sx={{ mb: 2 }}>{refundNote}</Alert>}
     {order.refund?.status === 'awaiting_admin' && <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap' }}>
-      <Button variant="contained" disabled={saving} onClick={() => sendRefund('original')}>Refund to original payment method</Button>
-      <Button variant="outlined" disabled={saving} onClick={() => sendRefund('credits')}>Refund as Toynique Credits</Button>
+      <Button variant="contained" disabled={saving} onClick={() => refund(() => sendRefund(order, 'original'))}>Refund to original payment method</Button>
+      <Button variant="outlined" disabled={saving} onClick={() => refund(() => sendRefund(order, 'credits'))}>Refund as Toynique Credits</Button>
     </Stack>}
-    {order.refund?.status === 'manual' && <Button variant="outlined" sx={{ mb: 2 }} onClick={markRefundSent}>Mark refund as sent</Button>}
+    {order.refund?.status === 'manual' && <Button variant="outlined" sx={{ mb: 2 }} disabled={saving} onClick={() => refund(() => markRefundSent(order))}>Mark refund as sent</Button>}
     {order.creditPaise > 0 && <Alert severity="warning" sx={{ mb: 2 }}>Toynique Credits used: ₹{(order.creditPaise / 100).toLocaleString('en-IN')}.{order.paymentType === 'cod' && ` Collect only ₹${toCollect.toLocaleString('en-IN')} in cash.`}</Alert>}
     {order.currentOrderStatus === 'cancelled' && (order.orderStatus || []).some(entry => entry.status === 'dispatched') && <Alert severity="error" sx={{ mb: 2 }}>Cancelled after dispatch. Ask the courier to bring the parcel back, and add the toys back to stock when they arrive.</Alert>}
     {!isReturned(order) && order.paymentReviewId && <Alert severity="warning" sx={{ mb: 2 }}>Payment needs review. Do not dispatch.</Alert>}

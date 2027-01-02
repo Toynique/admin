@@ -12,6 +12,7 @@ import updateOrder from '../utils/updateOrder';
 import { isReturned } from '../utils/returns';
 import { cancelLabel } from '../utils/cancelLabel';
 
+import { markRefundSent, sendRefund } from '../utils/refunds';
 import PageHead from '../components/page/PageHead';
 import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
 
@@ -199,8 +200,17 @@ const Order = () => {
     return row.paymentStatus === 'success' ? ['good', 'Paid online'] : ['warn', `Online: ${row.paymentStatus}`]
   }
   const statusTone = { confirmed: 'warn', processing: 'info', dispatched: 'info', 'out for delivery': 'info', delivered: 'good', cancelled: 'bad' }
-  const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['all', 'All']]
+  const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['refund_due', 'Refunds due'], ['all', 'All']]
   const paid = (row) => !row.paymentReviewId && (row.paymentType === 'cod' || row.paymentStatus === 'success')
+  const refund = async (action) => {
+    if (actionLock.current) return
+    actionLock.current = true
+    setUpdating(true)
+    const changed = await action()
+    actionLock.current = false
+    setUpdating(false)
+    if (changed) fetchOrderData()
+  }
 
   return (
     <>
@@ -264,6 +274,11 @@ const Order = () => {
                       {currentOrderStatus === 'cancelled' && <td data-label="Reason">{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>}
                       <td data-label="Actions">
                         <div className="tq-actions">
+                          {orderValue.refund?.status === 'awaiting_admin' && <>
+                            <button type="button" className="tq-btn main" disabled={updating} onClick={() => refund(() => sendRefund(orderValue, 'original'))}>Refund to original payment</button>
+                            <button type="button" className="tq-btn" disabled={updating} onClick={() => refund(() => sendRefund(orderValue, 'credits'))}>Refund as credits</button>
+                          </>}
+                          {orderValue.refund?.status === 'manual' && <button type="button" className="tq-btn main" disabled={updating} onClick={() => refund(() => markRefundSent(orderValue))}>Mark refund as sent</button>}
                           <Link className="tq-btn" state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Details</Link>
                           {orderValue.currentOrderStatus === 'confirmed' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, false)}>Accept</button>}
                           {orderValue.currentOrderStatus === 'processing' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, true)}>Mark as shipped</button>}
