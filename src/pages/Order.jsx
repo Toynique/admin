@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 // @mui
-import { Container, Stack, Typography } from '@mui/material';
+import { Container } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
@@ -10,6 +10,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 import { Url, orderStatusMessage } from '../url/url';
 import updateOrder from '../utils/updateOrder';
 
+import PageHead from '../components/page/PageHead';
 import { billLabel, formatAmount, inferredInr, orderPaise } from '../utils/orderBill';
 
 function pageTotals(rows) {
@@ -186,20 +187,14 @@ const Order = () => {
     hours = String(hours).padStart(2, '0');
     return `${hours}:${minutes} ${amPm}`;
   }
-  const orderStatusColor = (orderStatus) => {
-    switch (orderStatus) {
-      case 'confirmed':
-        return "text-success";
-      // break;
-      case "cancelled":
-        return "text-danger";
-      // break;
-      // Add more cases as needed
-      default:
-        return null
-    }
+  const payment = (row) => {
+    if (row.paymentReviewId) return ['warn', 'Review payment']
+    if (row.paymentType === 'cod') return ['info', 'Cash on delivery']
+    return row.paymentStatus === 'success' ? ['good', 'Paid online'] : ['warn', `Online: ${row.paymentStatus}`]
   }
-
+  const statusTone = { confirmed: 'warn', processing: 'info', dispatched: 'info', 'out for delivery': 'info', delivered: 'good', cancelled: 'bad' }
+  const tabs = [['confirmed', 'To accept'], ['processing', 'Ready to ship'], ['dispatched', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['pending', 'Pending'], ['all', 'All']]
+  const paid = (row) => !row.paymentReviewId && (row.paymentType === 'cod' || row.paymentStatus === 'success')
 
   return (
     <>
@@ -207,201 +202,86 @@ const Order = () => {
         <title>Orders | Toynique Admin</title>
       </Helmet>
 
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <Typography variant="h4" gutterBottom>
-            Order
-          </Typography>
-          {/* <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />}>
-            <Link className='text-white ' to="/dashboard/add-product">Add New</Link>
-          </Button> */}
-        </Stack>
-      </Container>
+      <Container maxWidth="xl">
+        <PageHead title="Orders" note={`${totalOrder ?? '—'} orders match this status and date, across all pages.`}>
+          <button type="button" className="tq-btn" onClick={fetchOrderData}>Refresh</button>
+        </PageHead>
 
-      <Container className='mb-2'>
-        <div className='border rounded px-2 py-2 d-flex justify-content-between'>
-          <div>
-            {startDate && endDate ?
-              <p className='mb-1 text-muted'> <span className='text-warning'>{formatedDate(startDate)}</span>  to <span className='text-warning'>{formatedDate(endDate)}</span> </p>
-              : null}
-            <p className="mb-0">Status and date matches across all pages: {totalOrder ?? '—'}</p>
-            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Order ID on this page" aria-label="Filter this page by order ID" className="form-control" />
-
-          </div>
-          <div className='d-flex gap-3'>
-            <form className='d-flex justify-content-between align-itmes-end gap-3' onSubmit={e => filterWithDate(e)}>
-              <div className="form-group">
-                <p className='mb-0 text-muted'>Start Date</p>
-                <input type="date" name="startDate" value={startDate} className='form-control' onChange={e => { setPage(1); setStartDate(e.target.value) }} required />
-              </div>
-              <div className="form-group">
-                <p className='mb-0 text-muted'>End Date</p>
-                <input type="date" name="endDate" value={endDate} className='form-control' onChange={e => { setPage(1); setEndDate(e.target.value) }} required />
-              </div>
-              <div className='mt-auto'>
-                <button className='btn btn-outline-primary h-auto' type='submit' >Filter Order</button>
-              </div>
-            </form>
-            {startDate && endDate ?
-              <div className='mt-auto'>
-                <button className='btn btn-outline-danger h-auto' onClick={removeDateFunc}  > Reset Date</button>
-              </div> : null}
-          </div>
+        <div className="tq-tabs" role="group" aria-label="Order status">
+          {tabs.map(([value, label]) => (
+            <button type="button" key={value} aria-pressed={currentOrderStatus === value} onClick={() => currentOrderStatus !== value && changeStatus(value)}>{label}</button>
+          ))}
         </div>
-      </Container>
 
-      <Container className=' '>
-        <div className='d-flex align-items-end justify-content-between felx-wrap bg-lightgray rounded-top p-3'>
-          <div className='d-flex align-items-cenrter gap-3'>
-            <div className="d-flex gap-3 flex-wrap">
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('all')} disabled={currentOrderStatus === "all"}>All</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('pending')} disabled={currentOrderStatus === "pending"}>Pending</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('confirmed')} disabled={currentOrderStatus === "confirmed"}>Confirmed Order</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('processing')} disabled={currentOrderStatus === "processing"}>Ready to Ship</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('dispatched')} disabled={currentOrderStatus === "dispatched"}>Shipped</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('delivered')} disabled={currentOrderStatus === "delivered"}>Delivered</button>
-              <button className='btn btn-sm btn-secondary' onClick={() => changeStatus('cancelled')} disabled={currentOrderStatus === "cancelled"}>Cancelled</button>
-
-
-              {/* <option value="all" >All</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed Order</option>
-                <option value="processing">Ready to Ship</option>
-                <option value="dispatched">Shipped</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option> */}
-            </div>
-            <button className='btn btn-outline-success btn-sm' onClick={fetchOrderData}>Refresh</button>
-          </div>
-          <div className='d-flex gap-3 align-items-end'>
-            <div>
-              <p className='mb-1 text-success'>Limit</p>
-              <select className='border-0 form-control rounded ' defaultValue={limit} onChange={e => { setPage(1); setLimit(e.target.value) }}>
-                <option value={1}>1</option>
-                <option value={2}>2</option>
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
+        <div className="tq-panel">
+          <form className="tq-tools" onSubmit={e => filterWithDate(e)}>
+            <label className="tq-grow">Order number on this page<input type="search" className="tq-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="e.g. 100139" /></label>
+            <label>From<input type="date" className="tq-input" value={startDate} onChange={e => { setPage(1); setStartDate(e.target.value) }} /></label>
+            <label>To<input type="date" className="tq-input" value={endDate} onChange={e => { setPage(1); setEndDate(e.target.value) }} /></label>
+            <label>Rows
+              <select className="tq-input" defaultValue={limit} onChange={e => { setPage(1); setLimit(e.target.value) }}>
+                {[10, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
               </select>
-            </div>
-            {/* <div className=''>
-              <p className='mb-1 text-success'>Order Status </p>
-              <select onChange={e => changeStatus(e.target.value)} defaultValue={currentOrderStatus} className='border-0 form-control rounded '>
-                <option value="all">All</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed Order</option>
-                <option value="processing">Ready to Ship</option>
-                <option value="dispatched">Shipped</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-
-            </div> */}
-          </div>
+            </label>
+            {(startDate || endDate) && <button type="button" className="tq-btn" onClick={removeDateFunc}>Clear dates</button>}
+          </form>
         </div>
-      </Container>
-      <Container>
+
         {loadError && <p role="alert">{loadError}</p>}
         {!loading && !loadError && visibleOrders.length > 0 && (
-          <div className="border rounded p-3 mb-3">
-            <strong>Page {page} · {visibleOrders.length} visible orders</strong>
-            <div>Successful prepaid orders: {formatAmount(totals.prepaid)}</div>
-            <div>COD order value: {formatAmount(totals.cod)}</div>
-            {visibleOrders.some(inferredInr) && <div><small>* INR inferred from legacy checkout records. Included in the totals above: {formatAmount(totals.inferred)}.</small></div>}
-            <small>Order values include delivery and discounts. They do not measure net collections.
-              Excluded rows: {totals.excluded} (pending confirmation, cancelled, failed or unverified).</small>
+          <div className="tq-panel">
+            <div className="tq-tools">
+              <div className="tq-grow"><span className="tq-sub">Shown on page {page}</span><b>{visibleOrders.length} orders</b></div>
+              <div className="tq-grow"><span className="tq-sub">Paid online</span><b>{formatAmount(totals.prepaid)}</b></div>
+              <div className="tq-grow"><span className="tq-sub">Cash on delivery value</span><b>{formatAmount(totals.cod)}</b></div>
+            </div>
+            <span className="tq-sub">Values include delivery and discounts, and are not money collected. Rows left out: {totals.excluded} (pending, cancelled, failed or unverified).
+              {visibleOrders.some(inferredInr) && ` * INR inferred from older checkout records: ${formatAmount(totals.inferred)}.`}</span>
           </div>
         )}
-        <section className='table-responsive'>
-          <table className='table table-striped table-bordered text-center table-hover align-top'>
-            <thead className='table-primary'>
-              <tr className='align-top'>
-                <th>S. No.</th>
-                <th>Order Id</th>
-                <th>User</th>
-                <th>Bill</th>
-                <th>Total Product</th>
-                <th>Order Date/Time</th>
-                <th>Payment</th>
-                <th>Order Status</th>
-                {currentOrderStatus === 'cancelled' &&
-                  <th>Reason</th>
-                }
-                <th>Action</th>
-              </tr>
-            </thead>
-            {!loading ? 
-            <tbody>
-              {visibleOrders.map((orderValue, i) => {
-                return (
-                  <tr className='text-center' key={i}>
-                    <td>{i + 1}. </td>
-                    <td>{orderValue._id} </td>
-                    <td>{orderValue.address.receiver} </td>
-                    <td>{billLabel(orderValue)}</td>
-                    <td>{orderValue.product.length}</td>
-                    <td>
-                      {formatTime(orderValue.createdAt)} <br />
-                      {formatedDate(orderValue.createdAt)}
-                    </td>
-                    <td>{orderValue.paymentReviewId ? 'Review payment' : orderValue.paymentType === 'cod' ? 'COD' : orderValue.paymentStatus}</td>
-                    <td className={`text-capitalize ${orderStatusColor(orderValue.currentOrderStatus)}`}>{statusLabels[orderValue.currentOrderStatus]}</td>
-                    {currentOrderStatus === 'cancelled' &&
-                      <td>{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>
-                    }
-                    <td >
-                      <div className='d-flex align-items-center gap-3'>
-                        <Link className='btn btn-success btn-sm ' state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Order Details</Link>
 
-                        {
-                          orderValue.currentOrderStatus === 'confirmed' && !orderValue.paymentReviewId && (orderValue.paymentType === 'cod' || orderValue.paymentStatus === 'success') && (
-                            <button className='btn btn-outline-success btn-sm' disabled={updating} onClick={() => changeOrder(orderValue, false)}>Accept Order</button>
-                          )
-                        }
-                        {['pending', 'confirmed', 'processing'].includes(orderValue.currentOrderStatus) && !orderValue.paymentReviewId && (
-                          <button className='btn btn-outline-danger btn-sm' disabled={updating} onClick={() => rejectOrder(orderValue)}>{orderValue.currentOrderStatus === 'processing' ? 'Cancel order' : 'Reject'}</button>
-                        )}
-                        {
-                          orderValue.currentOrderStatus === 'processing' && !orderValue.paymentReviewId && (orderValue.paymentType === 'cod' || orderValue.paymentStatus === 'success') && (
-                            <button className='btn btn-outline-primary btn-sm' disabled={updating} onClick={() => changeOrder(orderValue, true)}>Mark as Shipped</button>
-                          )
-                        }
+        <div className="tq-table-wrap">
+          {!loading && visibleOrders.length > 0 && (
+            <table className="tq-table">
+              <thead><tr><th>Order</th><th>Customer</th><th className="tq-num">Bill</th><th>Items</th><th>Payment</th><th>Status</th>{currentOrderStatus === 'cancelled' && <th>Reason</th>}<th>Actions</th></tr></thead>
+              <tbody>
+                {visibleOrders.map((orderValue) => {
+                  const [tone, text] = payment(orderValue)
+                  return (
+                    <tr key={orderValue._id}>
+                      <td data-label="Order"><div><b>#{orderValue._id}</b><span className="tq-sub">{formatedDate(orderValue.createdAt)}, {formatTime(orderValue.createdAt)}</span></div></td>
+                      <td data-label="Customer">{orderValue.address.receiver}</td>
+                      <td data-label="Bill" className="tq-num">{billLabel(orderValue)}</td>
+                      <td data-label="Items">{orderValue.product.length}</td>
+                      <td data-label="Payment"><span className={`tq-pill ${tone}`}>{text}</span></td>
+                      <td data-label="Status"><span className={`tq-pill ${statusTone[orderValue.currentOrderStatus] || ''}`}>{statusLabels[orderValue.currentOrderStatus] || orderValue.currentOrderStatus}</span></td>
+                      {currentOrderStatus === 'cancelled' && <td data-label="Reason">{orderValue?.orderStatus?.find(d => d.status === 'cancelled')?.reason}</td>}
+                      <td data-label="Actions">
+                        <div className="tq-actions">
+                          <Link className="tq-btn" state={{ orderFilters: { startDate, endDate, currentOrderStatus, page, limit } }} to={`/dashboard/order/${orderValue._id}`}>Details</Link>
+                          {orderValue.currentOrderStatus === 'confirmed' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, false)}>Accept</button>}
+                          {orderValue.currentOrderStatus === 'processing' && paid(orderValue) && <button type="button" className="tq-btn main" disabled={updating} onClick={() => changeOrder(orderValue, true)}>Mark as shipped</button>}
+                          {['pending', 'confirmed', 'processing'].includes(orderValue.currentOrderStatus) && !orderValue.paymentReviewId && (
+                            <button type="button" className="tq-btn danger" disabled={updating} onClick={() => rejectOrder(orderValue)}>{orderValue.currentOrderStatus === 'processing' ? 'Cancel order' : 'Reject'}</button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+          {visibleOrders.length === 0 && !loading && !loadError && <div className="tq-empty">No orders here.</div>}
+          {loading && <div className="tq-empty"><ClipLoader color="#6B3018" loading size={40} /></div>}
+        </div>
 
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>: null}
-
-
-          </table>
-          <div className='text-center'>
-            {(visibleOrders.length === 0) && !loading && !loadError ?  <p>No Data Found</p> : null   }
-            
-            <ClipLoader
-              color="#3498db"
-              loading={loading}
-              size={50} // Size of the loader
-            />  
-          </div>
-        </section>
-
-        <div className='d-flex justify-content-center flex-wrap gap-2'>
+        <div className="tq-tools" style={{ justifyContent: 'center' }}>
           {totalOrder > limit ? Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-            <button
-              key={pageNum}
-              onClick={() => handlePageChange(pageNum)}
-              disabled={page === pageNum}
-              className='rounded border-1 btn'
-            >
-              {pageNum}
-            </button>
+            <button type="button" key={pageNum} className="tq-btn" onClick={() => handlePageChange(pageNum)} disabled={page === pageNum}>{pageNum}</button>
           )) : null}
         </div>
       </Container>
-
     </>
   );
 }

@@ -8,10 +8,10 @@ import { CSSTransition } from 'react-transition-group';
 import Swal from 'sweetalert2'
 import axios from 'axios'
 // @mui
-import { Button, Container, Stack, Typography } from '@mui/material';
+import { Button, Container } from '@mui/material';
 
 // components
-import Iconify from '../components/iconify';
+import PageHead from '../components/page/PageHead';
 import { Url, awsFileUrl } from '../url/url';
 import { categorydata } from '../redux/slice/category'
 import { subcategorydata } from '../redux/slice/subcategory'
@@ -202,114 +202,79 @@ const Category = () => {
         <title> Category </title>
       </Helmet>
 
-      <Container className='mb-3 border-bottom pb-3 border-top pt-3'>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
-          <Typography variant="h4" gutterBottom>
-            Category
-          </Typography>
-          <div className='d-flex align-items-center gap-3'>
-            <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />} onClick={() => openModal('category', '/api/category/create')}> Add New Category </Button>
-            {categoryalldata.length > 0 &&
-              <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />} onClick={() => openModal('subcategory', '/api/subcategory/create')}> Add New SubCategory</Button>}
-          </div>
-
-        </Stack>
-        <div className="subcategory-wrap mb-4">
-          <div className="d-flex ">
-            {categoryalldata.length > 0 ? categoryalldata.map((categoryValue) => {
-              return (
-                <div key={categoryValue._id} className='border'>
-                  <div className="border-bottom">
-
-                    <div className="d-flex align-items-center justify-content-between bg-light gap-3 px-3 py-2">
-                      <h5 className='text-primary text-capitalize mb-0'>{categoryValue.category}</h5>
-
-                      <div className="d-flex align-items-center gap-2">
-                        <button className="btn btn-sm" onClick={() => openModal('categoryBanner', `/api/category/banner/${categoryValue._id}`)}> <i className="fa-regular fa-image text-success fa-lg" /></button>
-                        {subcategoryalldata && subcategoryalldata.filter(data => data.category === categoryValue.category).length <= 0 ?
-                          <button className='border-0 bg-transparent' onClick={() => deleteFunc(`/api/category/delete/${categoryValue._id}`)}><i className="fa-solid fa-trash text-danger fa-sm" /></button> : null}
-                      </div>
-                    </div>
-                    {categoryValue.imageUrl &&
-                      <div className='px-3 pb-2'>
-                        <img src={categoryValue.imageUrl} alt="toynique" style={{ width: "250px" }} />
-                      </div>}
-                  </div>
-
-
-                  <div>
-                    {subcategoryalldata && subcategoryalldata.filter(data => data.category === categoryValue.category).map(subcategoryValue => {
-                      return (
-                        <div key={subcategoryValue._id} className='d-flex gap-4 justify-content-between py-2 align-items-center px-3 shadow-sm'>
-                          <p className='mb-0 text-capitalize'>{subcategoryValue.subcategory}</p>
-                          <div className="d-flex align-items-cente gap-2">
-                            <button className='btn py-0 btn-sm btn-warning' onClick={() => openModal('subcategory', `/api/subcategory/update/${subcategoryValue._id}`, { category: subcategoryValue.category, subcategory: subcategoryValue.subcategory })}>edit</button>
-                            <button className='btn py-0 btn-sm btn-danger' onClick={() => deleteFunc(`/api/subcategory/delete/${subcategoryValue._id}`)}>remove</button>
-                          </div>
-
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-            }) : <div className='text-center w-100'>NO Category & Subcategory</div>}
+      <Container maxWidth="xl">
+        <PageHead title="Categories" note="How toys are grouped on the website." />
+        <div className="tq-head">
+          <h2 className="tq-h2">Categories</h2>
+          <div className="tq-actions">
+            <Button variant="contained" onClick={() => openModal('category', '/api/category/create')}>Add category</Button>
+            {categoryalldata.length > 0 && <Button variant="outlined" onClick={() => openModal('subcategory', '/api/subcategory/create')}>Add subcategory</Button>}
           </div>
         </div>
-      </Container>
-
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
-          <Typography variant="h4" gutterBottom>
-            Character & Subcharacter
-          </Typography>
-          <div className='d-flex align-items-center gap-3'>
-            <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />} onClick={() => openModal('character', '/api/character/create')}> Add New character </Button>
-            {characteralldata.length > 0 &&
-              <Button variant="contained" startIcon={<Iconify icon="eva:plus-fill" />} onClick={() => openModal('subcharacter', '/api/subcharacter/create')}> Add New SubCharacter</Button>}
-          </div>
-
-        </Stack>
-        <div className="subcategory-wrap mb-4">
-          <div className="d-flex ">
-            {characteralldata.length > 0 ? characteralldata.map((characterValue) => {
-              return (
-                <div key={characterValue._id} className='border'>
-                  <div className="border-bottom">
-                    <div className="d-flex align-items-center border-bottom justify-content-between bg-light gap-3 px-3 py-2">
-                      <h5 className='text-primary text-capitalize mb-0'>{characterValue.character}</h5>
-                      <div className="d-flex align-items-center gap-2">
-                        <button className="edit btn  btn-sm" onClick={() => openModal('characterBanner', `/api/character/banner/${characterValue._id}`)}> <i className="fa-regular fa-image text-success fa-lg" /></button>
-
-                        {subcharacteralldata && subcharacteralldata.filter(data => data.character === characterValue.character).length <= 0 ?
-                          <button className='border-0 bg-transparent' onClick={() => deleteFunc(`/api/character/delete/${characterValue._id}`)}><i className="fa-solid fa-trash text-danger fa-sm" /></button> : null}
-                      </div>
-                    </div>
-                    {true &&
-                      <div className='px-3 pb-2'>
-                        <img src={characterValue.imageUrl} alt="toynique" style={{ width: "250px" }} />
-                      </div>
-                    }
+        {categoryalldata.length === 0 && <div className="tq-panel tq-empty">Nothing here yet.</div>}
+        <div className="tq-grid">
+          {categoryalldata.map((item) => {
+            const children = (subcategoryalldata || []).filter(child => child.category === item.category);
+            return (
+              <div className="tq-card" key={item._id}>
+                <header>
+                  <div><h3>{item.category}</h3><span className="tq-sub">Subcategories: {children.length}</span></div>
+                  <div className="tq-actions">
+                    <button type="button" className="tq-btn" onClick={() => openModal('categoryBanner', `/api/category/banner/${item._id}`)}>Banner</button>
+                    {children.length === 0 && <button type="button" className="tq-btn danger" onClick={() => deleteFunc(`/api/category/delete/${item._id}`)}>Delete</button>}
                   </div>
-                  <div>
-
-                    {subcharacteralldata && subcharacteralldata.filter(data => data.character === characterValue.character).map(subcharacterValue => {
-                      return (
-                        <div key={subcharacterValue._id} className='d-flex gap-4 justify-content-between py-2 align-items-center px-3 shadow-sm'>
-                          <p className='mb-0 text-capitalize'>{subcharacterValue.subcharacter}</p>
-                          <div className="d-flex align-items-cente gap-2">
-                            <button className='btn py-0 btn-sm btn-warning' onClick={() => openModal('subcharacter', `/api/subcharacter/update/${subcharacterValue._id}`, { character: subcharacterValue.character, subcharacter: subcharacterValue.subcharacter })}>edit</button>
-                            <button className='btn py-0 btn-sm btn-danger' onClick={() => deleteFunc(`/api/subcharacter/delete/${subcharacterValue._id}`)}>remove</button>
-                          </div>
-
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-            }) : <div className='text-center h-100 w-100'>No Character & SubCharacter</div>}
+                </header>
+                {item.imageUrl && <img src={item.imageUrl} alt="" />}
+                <ul>
+                  {children.map(child => (
+                    <li key={child._id}>
+                      <span>{child.subcategory}</span>
+                      <div className="tq-actions">
+                        <button type="button" className="tq-btn" onClick={() => openModal('subcategory', `/api/subcategory/update/${child._id}`, { category: child.category, subcategory: child.subcategory })}>Edit</button>
+                        <button type="button" className="tq-btn danger" onClick={() => deleteFunc(`/api/subcategory/delete/${child._id}`)}>Remove</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        <div className="tq-head">
+          <h2 className="tq-h2">Characters</h2>
+          <div className="tq-actions">
+            <Button variant="contained" onClick={() => openModal('character', '/api/character/create')}>Add character</Button>
+            {characteralldata.length > 0 && <Button variant="outlined" onClick={() => openModal('subcharacter', '/api/subcharacter/create')}>Add subcharacter</Button>}
           </div>
+        </div>
+        {characteralldata.length === 0 && <div className="tq-panel tq-empty">Nothing here yet.</div>}
+        <div className="tq-grid">
+          {characteralldata.map((item) => {
+            const children = (subcharacteralldata || []).filter(child => child.character === item.character);
+            return (
+              <div className="tq-card" key={item._id}>
+                <header>
+                  <div><h3>{item.character}</h3><span className="tq-sub">Subcharacters: {children.length}</span></div>
+                  <div className="tq-actions">
+                    <button type="button" className="tq-btn" onClick={() => openModal('characterBanner', `/api/character/banner/${item._id}`)}>Banner</button>
+                    {children.length === 0 && <button type="button" className="tq-btn danger" onClick={() => deleteFunc(`/api/character/delete/${item._id}`)}>Delete</button>}
+                  </div>
+                </header>
+                {item.imageUrl && <img src={item.imageUrl} alt="" />}
+                <ul>
+                  {children.map(child => (
+                    <li key={child._id}>
+                      <span>{child.subcharacter}</span>
+                      <div className="tq-actions">
+                        <button type="button" className="tq-btn" onClick={() => openModal('subcharacter', `/api/subcharacter/update/${child._id}`, { character: child.character, subcharacter: child.subcharacter })}>Edit</button>
+                        <button type="button" className="tq-btn danger" onClick={() => deleteFunc(`/api/subcharacter/delete/${child._id}`)}>Remove</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       </Container>
 

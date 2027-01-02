@@ -5,6 +5,7 @@ import axios from 'axios'
 import { Link } from 'react-router-dom';
 import { Url } from '../../../url/url';
 import { productdata } from '../../../redux/slice/product'
+import '../../../components/page/pages.css'
 
 
 export default function ProductDataList(props) {
@@ -43,52 +44,35 @@ export default function ProductDataList(props) {
             }
         }) 
     } 
+  const money = value => (Number.isFinite(Number(value)) && value !== '' && value !== null ? `₹${Number(value).toLocaleString('en-IN')}` : '—')
+  const stock = toy => {
+    if (!Number.isSafeInteger(toy.remainingProduct)) return <span className="tq-pill warn">Check stock</span>
+    if (toy.remainingProduct <= 0) return <span className="tq-pill bad">Sold out</span>
+    return <span className={`tq-pill ${toy.remainingProduct <= 5 ? 'warn' : 'good'}`}>{toy.remainingProduct} left</span>
+  }
   return (
-    <>
-    <section className='table-responsive'>
-        <table className='table table-striped table-bordered text-center table-hover align-top'>
-            <thead className='table-primary'>
-                <tr className='align-top'>
-                    <th>Product Image</th>
-                    <th>Product Name</th>
-                    <th>Category</th>
-                    <th>subCategory</th>
-                    <th>Character</th>
-                    <th>SubCharacter</th> 
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>  
-                {data.map((cv, i)=>{
-                    return(
-                        <tr className='text-center' key={i}>
-                            <td  className=''>
-                                <img src={`${cv.thumbnailImage}`} alt="" className='img-fluid mx-auto' style={{width : "70px"}}/>
-                            </td>
-                            <td className=''>{cv.productName}</td>
-                            <td  className=''>{cv.category}</td>
-                            <td  className=''>{cv.subcategory}</td>
-                            <td  className=''>{cv.character}</td>
-                            <td  className=''>{cv.subcharacter}</td> 
-                            <td  >
-                                <div className='d-flex align-items-center'>
-                                <Link to={`/dashboard/updateproduct/${cv._id}`} className='btn border-0'>
-                                    <i className="fa-solid fa-pen-to-square text-warning fa-lg " /> <br />
-                                </Link>
-                                <button className='btn border-0' onClick={e=>productDrop(cv._id)}>
-                                    <i className="fa-solid fa-trash text-danger fa-lg"  />
-                                </button>
-                                <Link className='btn border-0' to={`/dashboard/product/${cv._id}`}> 
-                                    <i className="fa-solid fa-eye text-primary fa-lg" />  
-                                </Link>
-                                </div>
-                            </td>
-                        </tr>
-                    )
-                })}
-            </tbody>
-        </table>
-    </section>
-    </>
+    <div className="tq-table-wrap">
+      <table className="tq-table">
+        <thead><tr><th>Toy</th><th>Category</th><th>Character</th><th className="tq-num">Price</th><th>Stock</th><th>Actions</th></tr></thead>
+        <tbody>
+          {data.map((toy) => (
+            <tr key={toy._id}>
+              <td className="tq-lead"><div className="tq-name"><img className="tq-thumb" src={toy.thumbnailImage} alt="" /><div><b>{toy.productName}</b><span className="tq-sub">{toy.sku || 'No SKU'}</span></div></div></td>
+              <td data-label="Category"><div>{toy.category}<span className="tq-sub">{toy.subcategory}</span></div></td>
+              <td data-label="Character"><div>{toy.character}<span className="tq-sub">{toy.subcharacter}</span></div></td>
+              <td data-label="Price" className="tq-num"><div>{money(toy.salePrice)}{Number(toy.mrp) > Number(toy.salePrice) && <span className="tq-sub"><s>{money(toy.mrp)}</s></span>}</div></td>
+              <td data-label="Stock">{stock(toy)}</td>
+              <td data-label="Actions">
+                <div className="tq-actions">
+                  <Link className="tq-btn" to={`/dashboard/product/${toy._id}`}>View</Link>
+                  <Link className="tq-btn" to={`/dashboard/updateproduct/${toy._id}`}>Edit</Link>
+                  <button type="button" className="tq-btn danger" onClick={() => productDrop(toy._id)}>Delete</button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

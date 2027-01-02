@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Alert, Button, Container, Pagination, Stack, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import { Url } from '../url/url';
+import PageHead from '../components/page/PageHead';
 
 const limit = 100;
 
@@ -78,40 +79,37 @@ export default function User() {
   return (
     <>
       <Helmet><title>Customers | Toynique Admin</title></Helmet>
-      <Container>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <Typography variant="h4">Customers</Typography>
+      <Container maxWidth="xl">
+        <PageHead title="Customers" note={result ? `${result.totalUser.toLocaleString('en-IN')} registered accounts` : 'Registered accounts'}>
           <Button variant="outlined" disabled={!result && !failed} onClick={() => setRefresh((value) => value + 1)}>
             {failed ? 'Retry' : 'Refresh'}
           </Button>
-        </Stack>
+        </PageHead>
         {failed && <Alert severity="error">Unable to load customers. Retry or sign in again.</Alert>}
         {!result && !failed && <Typography role="status">Loading customers…</Typography>}
         {result && (
           <Stack spacing={2}>
-            <Typography>Total customers: {result.totalUser.toLocaleString('en-IN')}</Typography>
             <TextField type="search" label="Search this page by name or email" size="small"
               value={query} onChange={(event) => setQuery(event.target.value)} />
             {rows.length === 0 ? (
               <Alert severity="info">{result.totalUser ? 'No matches on this page.' : 'No customers registered.'}</Alert>
             ) : (
-              <div className="table-responsive">
-                <table className="table table-striped align-middle">
-                  <caption>Estimated dates come from MongoDB record IDs. The original registration date is unknown for these accounts.</caption>
-                  <thead><tr><th>Name</th><th>Email</th><th>Account created (IST)</th><th>Orders (all statuses)</th></tr></thead>
+              <div className="tq-table-wrap">
+                <table className="tq-table">
+                  <thead><tr><th>Customer</th><th>Account created (IST)</th><th className="tq-num">Orders (all statuses)</th></tr></thead>
                   <tbody>
                     {rows.map((row) => (
                       <tr key={row.id}>
-                        <td>{row.name || '—'}</td>
-                        <td>{row.email || '—'}</td>
-                        <td>{row.accountDate}</td>
-                        <td>{row.orders ?? 'Unavailable'}</td>
+                        <td className="tq-lead"><div className="tq-name"><span className="tq-face" aria-hidden="true">{(row.name || row.email || '?').charAt(0).toUpperCase()}</span><div><b>{row.name || '—'}</b><span className="tq-sub">{row.email || '—'}</span></div></div></td>
+                        <td data-label="Account created">{row.accountDate}</td>
+                        <td data-label="Orders" className="tq-num">{row.orders > 1 ? <span className="tq-pill good">{row.orders} · repeat</span> : row.orders ?? 'Unavailable'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+            <span className="tq-sub">Dates marked estimated come from the database record number; the sign-up date was not stored for those accounts.</span>
             {result.totalPages > 1 && (
               <Pagination count={result.totalPages} page={page} siblingCount={0}
                 onChange={(_, next) => { setQuery(''); setPage(next); }} />

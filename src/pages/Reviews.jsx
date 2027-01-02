@@ -5,6 +5,7 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import { Button, Card, Chip, Container, Rating, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { Url } from '../url/url';
+import PageHead from '../components/page/PageHead';
 
 const TABS = [['pending', 'Waiting'], ['published', 'Published'], ['hidden', 'Not shown'], ['all', 'All']];
 const statusOf = (review) => (['published', 'hidden'].includes(review.status) ? review.status : 'pending');
@@ -44,11 +45,8 @@ export default function Reviews() {
   return (
     <>
       <Helmet><title>Dashboard: Reviews</title></Helmet>
-      <Container>
-        <Typography variant="h4" gutterBottom>Reviews</Typography>
-        <Typography variant="body2" color="text.secondary" mb={2}>
-          Every review is kept here. Only published ones appear on the website.
-        </Typography>
+      <Container maxWidth="xl">
+        <PageHead title="Reviews" note="Every review is kept here. Only published ones appear on the website." />
         <Tabs value={tab} onChange={(event, value) => setTab(value)} sx={{ mb: 3 }} variant="scrollable">
           {TABS.map(([value, label]) => (
             <Tab key={value} value={value} label={`${label} (${reviews.filter((r) => value === 'all' || statusOf(r) === value).length})`} />
@@ -56,7 +54,7 @@ export default function Reviews() {
         </Tabs>
         {message && <Typography>{message}</Typography>}
         {!message && shown.length === 0 && <Typography>No reviews here.</Typography>}
-        <Stack spacing={2}>
+        <div className="tq-grid">
           {shown.map((review) => {
             const status = statusOf(review);
             const canShowOnHome = status === 'published' && review.homeConsent && review.comment?.trim();
@@ -87,7 +85,7 @@ export default function Reviews() {
               </Card>
             );
           })}
-        </Stack>
+        </div>
       </Container>
     </>
   );

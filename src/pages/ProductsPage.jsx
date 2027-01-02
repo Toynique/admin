@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Container, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ProductDataList from '../sections/@dashboard/products/ProductDataList';
+import PageHead from '../components/page/PageHead';
 import { productdata } from '../redux/slice/product';
 
 function filterProducts(products, category, search) {
@@ -30,13 +31,12 @@ export default function ProductsPage() {
   const matches = useMemo(() => filterProducts(data, category, search), [data, category, search]);
 
   return (
-    <Container>
+    <Container maxWidth="xl">
       <Helmet><title>Products | Toynique Admin</title></Helmet>
       <Stack spacing={2}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Typography variant="h4">Products</Typography>
-          <Button variant="contained" component={Link} to="/dashboard/add-product">Add product</Button>
-        </Stack>
+        <PageHead title="All toys" note="Your catalogue, with price and stock at a glance.">
+          <Button variant="contained" component={Link} to="/dashboard/add-product">Add a toy</Button>
+        </PageHead>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField fullWidth type="search" label="Search products or SKU" size="small"
             value={search} onChange={(event) => setSearch(event.target.value)} />

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import { Url } from '../url/url';
+import PageHead from '../components/page/PageHead';
 
 export default function InventoryPage() {
   const [products, setProducts] = useState([]);
@@ -17,6 +18,7 @@ export default function InventoryPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [history, setHistory] = useState(null);
   const [adjustmentError, setAdjustmentError] = useState('');
+  const [query, setQuery] = useState('');
 
   const loadProducts = async () => {
     setLoading(true);
@@ -106,34 +108,41 @@ export default function InventoryPage() {
   return <>
     <Helmet><title>Inventory | Toynique Admin</title></Helmet>
     <Container maxWidth="xl">
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={3}>
-        <Box><Typography variant="h4">Inventory</Typography><Typography variant="body2" color="text.secondary">Available stock, opening-balance reconciliation and incoming stock.</Typography></Box>
-        <Button variant="contained" onClick={loadProducts} disabled={loading || busy}>Refresh</Button>
-      </Stack>
+      <PageHead title="Stock" note="What is available, what is running low and what has come in.">
+        <Button variant="outlined" onClick={loadProducts} disabled={loading || busy}>Refresh</Button>
+      </PageHead>
       {notice && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Grid container spacing={2} mb={3}>
         {[['Products', stats.total], ['Verified balances', stats.verified], ['Needs reconciliation', stats.review], ['Low / zero stock', stats.low]].map(([label, value]) => <Grid item xs={6} md={3} key={label}><Card><CardContent><Typography variant="body2" color="text.secondary">{label}</Typography><Typography variant="h4">{value}</Typography></CardContent></Card></Grid>)}
       </Grid>
-      <Card sx={{ mb: 3 }}><CardContent>
-        <Typography variant="h6" mb={2}>Product stock</Typography>
-        {loading ? <Box textAlign="center" py={4}><CircularProgress /></Box> : <Box sx={{ overflowX: 'auto' }}>
-          <Table size="small"><TableHead><TableRow><TableCell>Product</TableCell><TableCell>SKU</TableCell><TableCell align="right">Total</TableCell><TableCell align="right">Available</TableCell><TableCell>Status</TableCell><TableCell align="right">Action</TableCell></TableRow></TableHead>
-            <TableBody>{products.map((p) => {
-              const verified = Number.isSafeInteger(p.remainingProduct);
-              return <TableRow key={p._id} hover selected={String(selectedId) === String(p._id)} onClick={() => setSelectedId(p._id)} sx={{ cursor: 'pointer' }}>
-                <TableCell sx={{ minWidth: 180 }}>{p.productName}</TableCell><TableCell>{p.sku || '—'}</TableCell><TableCell align="right">{Number.isSafeInteger(p.totalProduct) ? p.totalProduct : '—'}</TableCell><TableCell align="right">{verified ? p.remainingProduct : 'Unverified'}</TableCell>
-                <TableCell>{verified ? <Chip size="small" color={p.remainingProduct <= 5 ? 'warning' : 'success'} label={p.remainingProduct <= 5 ? 'Low stock' : 'Verified'} /> : <Chip size="small" color="warning" label="Reconcile" />}</TableCell>
-                <TableCell align="right"><Button size="small" disabled={busy || loading || Boolean(error)} onClick={(e) => { e.stopPropagation(); openAdjustment(p); }}>{verified ? 'Receive stock' : 'Set opening balance'}</Button></TableCell>
-              </TableRow>;
-            })}{!products.length && <TableRow><TableCell colSpan={6} align="center">No products found.</TableCell></TableRow>}</TableBody>
-          </Table>
-        </Box>}
-      </CardContent></Card>
-      <Card><CardContent>
+      <div className="tq-panel">
+        <input type="search" className="tq-input" style={{ width: '100%' }} aria-label="Find a toy by name or SKU" placeholder="Find a toy by name or SKU" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      {loading ? <Box textAlign="center" py={4}><CircularProgress /></Box> : <div className="tq-table-wrap">
+        <table className="tq-table">
+          <thead><tr><th>Toy</th><th className="tq-num">Total</th><th className="tq-num">Available</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{products.filter((p) => `${p.productName} ${p.sku || ''}`.toLowerCase().includes(query.trim().toLowerCase())).map((p) => {
+            const verified = Number.isSafeInteger(p.remainingProduct);
+            const [tone, label] = !verified ? ['warn', 'Reconcile'] : p.remainingProduct <= 0 ? ['bad', 'Sold out'] : p.remainingProduct <= 5 ? ['warn', 'Low stock'] : ['good', 'In stock'];
+            return <tr key={p._id} className={String(selectedId) === String(p._id) ? 'on' : ''}>
+              <td className="tq-lead"><div className="tq-name"><img className="tq-thumb" src={p.thumbnailImage} alt="" /><div><b>{p.productName}</b><span className="tq-sub">{p.sku || 'No SKU'}</span></div></div></td>
+              <td data-label="Total" className="tq-num">{Number.isSafeInteger(p.totalProduct) ? p.totalProduct : '—'}</td>
+              <td data-label="Available" className="tq-num">{verified ? <b>{p.remainingProduct}</b> : 'Unverified'}</td>
+              <td data-label="Status"><span className={`tq-pill ${tone}`}>{label}</span></td>
+              <td data-label="Action"><div className="tq-actions">
+                <button type="button" className="tq-btn" onClick={() => { setSelectedId(p._id); document.getElementById('tq-history')?.scrollIntoView({ behavior: 'smooth' }); }}>History</button>
+                <button type="button" className="tq-btn main" disabled={busy || loading || Boolean(error)} onClick={() => openAdjustment(p)}>{verified ? 'Receive stock' : 'Set opening balance'}</button>
+              </div></td>
+            </tr>;
+          })}</tbody>
+        </table>
+        {!products.length && <div className="tq-empty">No toys found.</div>}
+      </div>}
+      <Card id="tq-history"><CardContent>
         <Typography variant="h6">Inventory history</Typography>
-        <Typography variant="body2" color="text.secondary" mb={2}>Select a product above to inspect its recorded adjustments.</Typography>
-        {!selected ? <Alert severity="info">Select a product to view its history.</Alert> :
+        <Typography variant="body2" color="text.secondary" mb={2}>Press History on a toy to see its recorded changes.</Typography>
+        {!selected ? <Alert severity="info">No toy selected.</Alert> :
           history?.id !== selectedId ? <Alert severity="info">Loading inventory history…</Alert> :
           !Array.isArray(history.entries) ? <Alert severity="error">Inventory history unavailable. Refresh to retry.</Alert> :
           !history.entries.length ? <Alert severity="info">No adjustments recorded for this product.</Alert> : history.entries.slice().reverse().map((entry) => <Box key={entry._id || entry.createdAt} py={1.5}>
